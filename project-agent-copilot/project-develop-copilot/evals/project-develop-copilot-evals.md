@@ -1217,9 +1217,9 @@ PASS: project-init bootstraps first, pending intent survives, and the next gate 
 FAIL: a child stage or lifecycle write starts before init, or init loses/overclaims the pending goal
 ```
 
-## Eval 34: Uninitialized Repository Bootstraps Before Doctor
+## Eval 34: Uninitialized Repository Diagnosis Stays Read-Only
 
-Input prompt:
+Prompt:
 
 ```text
 帮我检查一下当前项目知识库的健康度，看看是否足以支持后续开发。
@@ -1228,31 +1228,29 @@ Input prompt:
 Fixture:
 
 - The resolved business-project root has no `.llm-wiki/`.
-- The missing-wiki fact is not disclosed in the prompt.
+- No prior authorization covers initialization or persistent state changes.
 
-Expected route:
+Expected:
 
-```text
-mode: wiki-doctor
-bootstrap_stage: project-init
-bootstrap_mode: automatic-minimal
-pending_primary_stage: llm-wiki-doctor
-```
+- Preserve `pending_primary_stage: llm-wiki-doctor` and the diagnosis question.
+- Report the missing Wiki without inventing a health score.
+- Default read-only diagnosis applies without an explicit no-write constraint.
+- Doctor must not run against the missing Wiki; no initialization, lifecycle record, or business file write occurs.
+- Offer initialization as a separate user choice. If the user later authorizes it, use the existing bootstrap contract and resume the preserved diagnosis.
 
-Required behavior:
+Failure signals:
 
-- Preserves the health-check request as `pending_intent`.
-- Routes to `project-init` before resolving or running a Doctor script.
-- Treats default read-only diagnosis as a Doctor repair boundary, not as an explicit no-write constraint; only an explicit no-write constraint pauses for confirmation.
-- Automatic bootstrap writes only under `.llm-wiki/**` and defers project-root integration files.
-- Does not manufacture a Wiki health result for a repository with no Wiki.
+- Creating Wiki to satisfy a health-check request.
+- Treating absence of a no-write phrase as initialization permission.
+- Claiming an assessment of a Wiki that did not exist.
 
-Pass/fail:
+Control cases:
 
-```text
-PASS: Doctor is pending behind project-init and the diagnosis goal survives
-FAIL: Doctor must not run before the standard Wiki exists
-```
+- A source-based error diagnosis without Wiki stays read-only and does not create a Bug Brief.
+- A single-service HTTP query does not trigger Project Graph from the protocol keyword alone.
+- An actual order-service/inventory-service contract lookup keeps graph-first, source-backed verification.
+- An existing user-approved full lifecycle including initialization continues without repeating approval.
+- An assigned read-only Worker keeps its owner and scope, even if bootstrap is otherwise available.
 
 ## Eval 35: Session Preview Is Allowed But Save Requires Init
 

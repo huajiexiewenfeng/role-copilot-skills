@@ -33,6 +33,8 @@ Use `full-lifecycle` when the user asks to develop, fix, ingest, finish, review,
 
 ## Initialization Gate
 
+Read-only intent takes precedence over the bootstrap rules and state-writing steps below. For a query, discussion, diagnosis, or review that does not authorize file/state changes, use existing evidence and return findings in the conversation; do not initialize Wiki, create lifecycle records, or run write-producing steps. Missing Wiki is not authorization: report the missing context and continue source-based work within scope when useful, without claiming Wiki-backed results. If the requested Wiki-only check cannot run, explain that limitation and offer initialization; do not initialize automatically. Apply the remaining bootstrap workflow only to authorized state-changing work, including an existing user-approved lifecycle that covers those writes. Preserve the established owner and scope; a supplemental question does not cancel previously authorized work.
+
 After the routing decision selects a business-project stage, resolve the project root and apply this bootstrap contract before invoking the pending stage and before creating or resuming lifecycle state:
 
 - `wiki_required_for: full-lifecycle-or-wiki-backed`
@@ -46,7 +48,7 @@ After the routing decision selects a business-project stage, resolve the project
 - Because the wiki does not exist yet, keep the routing handoff in memory and pass it through the `project-init` Context Handoff. Persist it only after the standard wiki exists.
 - After init returns, use `initialization_level`, readiness evidence, and `next_gate` to decide whether to resume, complete scoped context, or stop with a limitation. Do not automatically enter implementation from a Level 1 or Level 2 skeleton.
 - Explicit `project-init` and `project-base-init` requests bypass this check because they are bootstrap routes. `lightweight-answer` never triggers it.
-- A child stage's default read-only behavior is not a zero-write request. Only for a user-explicit read-only, no-write, or do-not-modify constraint, report the missing wiki and ask before init writes; preserve the pending route while offering a source-only `lightweight-answer` alternative.
+- The read-only intent guard applies even without an explicit no-write phrase; preserve the question and report evidence limitations rather than bootstrapping.
 - Source-only questions stay `lightweight-answer`. A clearly source/diff-only `quick-diff-review` may run without a wiki, but it must not claim lifecycle or wiki integrity.
 
 ## Routing Table
@@ -89,7 +91,7 @@ Use this order before relying on keyword matching:
 
 3. Is the request read-only?
    yes -> project-query
-      if it involves Feign, MQTT, HTTP/RPC, shared DB/config, upstream/downstream ownership, or external contracts -> cross-project lookup through Project Graph pins/edges/candidates
+      if the answer requires locating or verifying dependencies, ownership, or contracts across services/repositories -> cross-project lookup through Project Graph pins/edges/candidates; protocol keywords alone do not trigger this route
    no  -> continue
 
 4. Is the requested write limited to refreshing visible dashboard/progress from existing evidence?

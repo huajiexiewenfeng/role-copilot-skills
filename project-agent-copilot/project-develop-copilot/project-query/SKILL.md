@@ -61,6 +61,8 @@ Example triggers:
 
 ## Initialization Gate
 
+Read-only intent takes precedence over the bootstrap rules and state-writing steps below. For a query, discussion, diagnosis, or review that does not authorize file/state changes, use existing evidence and return findings in the conversation; do not initialize Wiki, create lifecycle records, or run write-producing steps. Missing Wiki is not authorization: report the missing context and continue source-based work within scope when useful, without claiming Wiki-backed results. If the requested Wiki-only check cannot run, explain that limitation and offer initialization; do not initialize automatically. Apply the remaining bootstrap workflow only to authorized state-changing work, including an existing user-approved lifecycle that covers those writes. Preserve the established owner and scope; a supplemental question does not cancel previously authorized work.
+
 Run after resolving the project root and before a wiki query, cross-project lookup, or dashboard refresh.
 
 - `wiki_required: true`
@@ -73,7 +75,7 @@ Run after resolving the project root and before a wiki query, cross-project look
 - `source-only_without_wiki: lightweight-answer`
 - `explicit_no_write_missing_wiki: confirm-before-init`
 - If `<project_root>/.llm-wiki/` is absent, stop and return a Context Handoff to `project-init` with `bootstrap_mode: automatic-minimal`. Do not present source fallback as a successful wiki query or dashboard refresh.
-- Default query read-only behavior does not forbid automatic minimal bootstrap. If the user explicitly says no writes or forbids file changes, do not let `project-init` write until the user confirms initialization.
+- A query is read-only without requiring the user to repeat a no-write constraint. A dashboard-refresh request retains its approved output scope; missing Wiki does not by itself authorize building a new knowledge base.
 - If the user explicitly wants only a small source-based answer with no lifecycle state, return to the router as `lightweight-answer` instead of continuing in `project-query`.
 
 On the missing-wiki branch, emit this minimal handoff:

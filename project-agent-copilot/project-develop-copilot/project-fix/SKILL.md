@@ -37,6 +37,8 @@ Use when the user reports or wants to fix:
 
 ## Initialization Gate
 
+Read-only intent takes precedence over the bootstrap rules and state-writing steps below. For a query, discussion, diagnosis, or review that does not authorize file/state changes, use existing evidence and return findings in the conversation; do not initialize Wiki, create lifecycle records, or run write-producing steps. Missing Wiki is not authorization: report the missing context and continue source-based work within scope when useful, without claiming Wiki-backed results. If the requested Wiki-only check cannot run, explain that limitation and offer initialization; do not initialize automatically. Apply the remaining bootstrap workflow only to authorized state-changing work, including an existing user-approved lifecycle that covers those writes. Preserve the established owner and scope; a supplemental question does not cancel previously authorized work.
+
 Run after resolving the project root and before any lifecycle or source work in this child.
 
 - `wiki_required: true`
@@ -69,7 +71,7 @@ bootstrap_handoff:
 4. Create or resume Bug Brief.
 5. Capture or ingest external bug source.
 6. Identify active, read-only, candidate, and excluded scopes.
-7. If the bug involves external calls, upstream/downstream services, Feign, MQTT, HTTP, RPC, shared DB, or shared config, check Project Graph pins/edges/candidates and perform the cross-project boundary check before relying on external contract behavior.
+7. If the task requires locating or verifying a dependency, ownership boundary, or contract across services or repositories, check Project Graph pins/edges/candidates and perform the cross-project boundary check before relying on external contract behavior. Do not trigger on protocol keywords alone.
 8. Run Work Definition Gate before broad diagnosis or edits.
 
 ## Core Process

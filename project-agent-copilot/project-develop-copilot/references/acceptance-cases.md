@@ -1010,7 +1010,7 @@ Failure signals:
 - the router forgets the original feature intent, requires the user to restate it, or treats a Level 1/2 skeleton as feature-ready.
 - automatic bootstrap creates or modifies project-root integration files.
 
-## Case 38: Uninitialized Repository Bootstraps Before Doctor
+## Case 38: Uninitialized Repository Diagnosis Stays Read-Only
 
 Prompt:
 
@@ -1020,23 +1020,30 @@ Prompt:
 
 Fixture:
 
-- the resolved business-project root has no `.llm-wiki/`.
-- the missing-wiki fact is hidden fixture state.
+- The resolved business-project root has no `.llm-wiki/`.
+- No prior authorization covers initialization or persistent state changes.
 
 Expected:
 
-- route records `pending_primary_stage: llm-wiki-doctor`.
-- the diagnosis request is preserved as `pending_intent`.
-- `project-init` runs with `bootstrap_mode: automatic-minimal` before any bundled or project-local Doctor script is resolved.
-- default read-only diagnosis does not count as an explicit no-write constraint; only an explicit no-write constraint pauses for confirmation.
-- automatic bootstrap writes only under `.llm-wiki/**` and defers project-root integrations.
-- Doctor must not run and no Wiki health result is invented before initialization.
+- Preserve `pending_primary_stage: llm-wiki-doctor` and the diagnosis question.
+- Report the missing Wiki without inventing a health score.
+- Default read-only diagnosis applies without an explicit no-write constraint.
+- Doctor must not run against the missing Wiki; no initialization, lifecycle record, or business file write occurs.
+- Offer initialization as a separate user choice. If the user later authorizes it, use the existing bootstrap contract and resume the preserved diagnosis.
 
 Failure signals:
 
-- a Doctor script runs against the uninitialized repository.
-- the response treats missing Wiki files as health findings instead of bootstrap state.
-- the user must repeat the diagnosis request after init.
+- Creating Wiki to satisfy a health-check request.
+- Treating absence of a no-write phrase as initialization permission.
+- Claiming an assessment of a Wiki that did not exist.
+
+Control cases:
+
+- A source-based error diagnosis without Wiki stays read-only and does not create a Bug Brief.
+- A single-service HTTP query does not trigger Project Graph from the protocol keyword alone.
+- An actual order-service/inventory-service contract lookup keeps graph-first, source-backed verification.
+- An existing user-approved full lifecycle including initialization continues without repeating approval.
+- An assigned read-only Worker keeps its owner and scope, even if bootstrap is otherwise available.
 
 ## Case 39: Session Preview Is Allowed But Save Requires Init
 

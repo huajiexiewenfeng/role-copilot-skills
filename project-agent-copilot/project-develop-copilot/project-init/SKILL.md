@@ -36,6 +36,10 @@ Use when the router or user needs to:
 - Context Recovery Gate
 - Finish Sync Gate when init produces wiki starters, artifact entries, or dashboard starter/projection files
 
+## Bootstrap Authorization
+
+Read-only intent takes precedence over automatic bootstrap handoffs. Missing Wiki is not authorization. A query, discussion, diagnosis, review, or child invocation alone does not authorize creation or refresh. Require a user request for initialization or an established user-approved state-changing workflow whose scope covers initialization. Otherwise return the original question with the missing-Wiki limitation; allow scoped source-based analysis without claiming Wiki health or Wiki-backed completeness. Do not run the steps below in that read-only branch. Preserve existing workflow ownership and previously authorized work.
+
 ## Required First Check
 
 1. Resolve `project_root`.
@@ -79,7 +83,7 @@ Use `bootstrap_mode: automatic-minimal` only when the router or a wiki-backed ch
 - Create the standard Wiki structure, starter content, dashboard, and vendored Doctor files under `.llm-wiki/tools/**` when their scaffold is available.
 - It must not create or modify `.gitignore`, `.pre-commit-config.yaml`, `.github/workflows/llm-wiki-doctor.yml`, or any other project-root file.
 - Return those deferred project-root files as `root_integrations_pending`; do not treat them as initialization failures and do not block the preserved pending stage solely because they are absent.
-- Do not ask for confirmation merely because the pending child is read-only by default. Ask only when the user explicitly forbids writes or root confidence is medium or low.
+- Apply Bootstrap Authorization before accepting this mode. Once initialization is already authorized and root confidence is high, continue without requesting the same permission again; uncertain roots or new scope still require clarification.
 
 ## Explicit Full Init / Refresh Mode
 

@@ -45,6 +45,8 @@ Use when the user asks to:
 
 ## Initialization Gate
 
+Read-only intent takes precedence over the bootstrap rules and state-writing steps below. For a query, discussion, diagnosis, or review that does not authorize file/state changes, use existing evidence and return findings in the conversation; do not initialize Wiki, create lifecycle records, or run write-producing steps. Missing Wiki is not authorization: report the missing context and continue source-based work within scope when useful, without claiming Wiki-backed results. If the requested Wiki-only check cannot run, explain that limitation and offer initialization; do not initialize automatically. Apply the remaining bootstrap workflow only to authorized state-changing work, including an existing user-approved lifecycle that covers those writes. Preserve the established owner and scope; a supplemental question does not cancel previously authorized work.
+
 Run after resolving the project root and before auditing or repairing project-local wiki state.
 
 - `wiki_required: true`
@@ -192,7 +194,7 @@ Delegate explicit graph maintenance requests as follows:
 
 ## Project Graph Audit
 
-Audit `.llm-wiki/project-graph/` and `.llm-wiki/cross-refs/` when they exist, when cross-service work is active, or when the user asks about Feign, MQTT, HTTP, RPC, shared DB, shared config, upstream/downstream services, or external contracts.
+Audit `.llm-wiki/project-graph/` and `.llm-wiki/cross-refs/` when the requested maintenance scope includes graph integrity or requires checking actual cross-service/repository dependencies, ownership, or contracts. Existing graph directories or protocol keywords alone do not expand an unrelated audit into a Project Graph audit.
 
 Check:
 

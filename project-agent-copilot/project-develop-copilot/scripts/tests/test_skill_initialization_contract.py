@@ -216,14 +216,33 @@ class SkillInitializationContractTest(unittest.TestCase):
         self.assertIn("`pending_intent`", gate)
         self.assertIn("Do not run the Doctor", gate)
         self.assertIn(
-            "Default read-only diagnosis does not mean the user forbids bootstrap writes",
+            "Read-only intent takes precedence",
             gate,
         )
         self.assertIn(
-            "Only an explicit no-write constraint pauses for confirmation",
+            "Ordinary health-check requests do not authorize initialization",
             gate,
         )
         self.assert_bootstrap_handoff(gate, "llm-wiki-doctor")
+
+    def test_read_only_intent_guard_covers_router_children_and_init(self):
+        for path in (
+            "SKILL.md", "references/lifecycle-router.md", "project-query/SKILL.md",
+            "llm-wiki-doctor/SKILL.md", "project-develop/SKILL.md",
+            "project-fix/SKILL.md", "project-maintain/SKILL.md",
+            "project-review/SKILL.md", "project-init/SKILL.md",
+        ):
+            with self.subTest(path=path):
+                text = read(path)
+                self.assertIn("Read-only intent takes precedence", text)
+                self.assertIn("Missing Wiki is not authorization", text)
+
+    def test_graph_trigger_requires_relationship_evidence_not_protocol_keyword(self):
+        for path in ("SKILL.md", "references/lifecycle-router.md",
+                     "project-develop/SKILL.md", "project-fix/SKILL.md"):
+            with self.subTest(path=path):
+                self.assertIn("protocol keywords alone", read(path))
+        self.assertNotIn("When a request mentions cross-service", read("SKILL.md"))
 
     def test_session_extract_allows_preview_but_bootstraps_before_writes(self):
         session = read("project-session-extract/SKILL.md")
@@ -325,12 +344,12 @@ class SkillInitializationContractTest(unittest.TestCase):
 
         doctor_eval = section(
             evals,
-            "## Eval 34: Uninitialized Repository Bootstraps Before Doctor",
+            "## Eval 34: Uninitialized Repository Diagnosis Stays Read-Only",
         )
         self.assertIn("pending_primary_stage: llm-wiki-doctor", doctor_eval)
-        self.assertIn("bootstrap_stage: project-init", doctor_eval)
+        self.assertIn("no initialization, lifecycle record, or business file write", doctor_eval)
         self.assertIn("must not run", doctor_eval)
-        self.assertIn("default read-only diagnosis", doctor_eval)
+        self.assertIn("Default read-only diagnosis", doctor_eval)
         self.assertIn("explicit no-write constraint", doctor_eval)
 
         session_eval = section(
@@ -348,11 +367,11 @@ class SkillInitializationContractTest(unittest.TestCase):
 
         doctor_case = section(
             acceptance,
-            "## Case 38: Uninitialized Repository Bootstraps Before Doctor",
+            "## Case 38: Uninitialized Repository Diagnosis Stays Read-Only",
         )
         self.assertIn("pending_primary_stage: llm-wiki-doctor", doctor_case)
         self.assertIn("must not run", doctor_case)
-        self.assertIn("default read-only diagnosis", doctor_case)
+        self.assertIn("Default read-only diagnosis", doctor_case)
         self.assertIn("explicit no-write constraint", doctor_case)
 
         session_case = section(

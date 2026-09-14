@@ -13,6 +13,8 @@ Default to read-only diagnosis. Use deterministic `validate` for hard validator 
 
 ## Initialization Gate
 
+Read-only intent takes precedence over the bootstrap rules and state-writing steps below. For a query, discussion, diagnosis, or review that does not authorize file/state changes, use existing evidence and return findings in the conversation; do not initialize Wiki, create lifecycle records, or run write-producing steps. Missing Wiki is not authorization: report the missing context and continue source-based work within scope when useful, without claiming Wiki-backed results. If the requested Wiki-only check cannot run, explain that limitation and offer initialization; do not initialize automatically. Apply the remaining bootstrap workflow only to authorized state-changing work, including an existing user-approved lifecycle that covers those writes. Preserve the established owner and scope; a supplemental question does not cancel previously authorized work.
+
 Run after resolving the project root and before resolving or running a Doctor script.
 
 - `wiki_required: true`
@@ -24,8 +26,8 @@ Run after resolving the project root and before resolving or running a Doctor sc
 - Preserve the user's original diagnosis request as `pending_intent`.
 - If `<project_root>/.llm-wiki/` is absent, stop and return a Context Handoff to `project-init` with `bootstrap_mode: automatic-minimal`.
 - Do not run the Doctor, create a partial `.llm-wiki/`, or report a Wiki health result when the Wiki does not exist.
-- Default read-only diagnosis does not mean the user forbids bootstrap writes. Ordinary health-check requests use automatic minimal bootstrap, then resume Doctor.
-- Only an explicit no-write constraint pauses for confirmation before initialization.
+- Ordinary health-check requests do not authorize initialization. For absent Wiki, report that no Wiki is available to assess; do not create the object being diagnosed.
+- An explicit initialization request or an established user-approved lifecycle covering initialization is required before entering the bootstrap branch.
 
 On the missing-wiki branch, emit this minimal handoff:
 

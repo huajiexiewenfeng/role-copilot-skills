@@ -65,7 +65,7 @@ Cross-project evidence is handled as a Context Recovery / External Bridge sub-ch
 
 ## Cross-Service Project Graph First Rule
 
-When a request mentions cross-service, cross-repository, upstream/downstream, Feign, MQTT, HTTP, WebSocket, API gateway, shared DB, shared configuration, event bus, or two or more registry project ids, inject a Project Graph first step before routing into `project-fix`, `project-develop`, or `project-query`.
+When the task needs to locate or verify a dependency, ownership boundary, or contract across services or repositories, inject a Project Graph first step before routing into `project-fix`, `project-develop`, or `project-query`. Trigger on the evidence needed, not protocol keywords alone: HTTP, MQTT, WebSocket, or shared configuration mentioned in a single-service task does not require graph lookup. Preserve graph-first evidence gathering for actual cross-service work.
 
 The injected step is:
 
@@ -98,6 +98,8 @@ When `.llm-wiki/index.md` is missing, report only that the root index is missing
 
 ## Initialization Gate
 
+Read-only intent takes precedence over the bootstrap rules and state-writing steps below. For a query, discussion, diagnosis, or review that does not authorize file/state changes, use existing evidence and return findings in the conversation; do not initialize Wiki, create lifecycle records, or run write-producing steps. Missing Wiki is not authorization: report the missing context and continue source-based work within scope when useful, without claiming Wiki-backed results. If the requested Wiki-only check cannot run, explain that limitation and offer initialization; do not initialize automatically. Apply the remaining bootstrap workflow only to authorized state-changing work, including an existing user-approved lifecycle that covers those writes. Preserve the established owner and scope; a supplemental question does not cancel previously authorized work.
+
 Run this gate after resolving the business-project root and intended route, but before creating or resuming lifecycle state or invoking a wiki-backed child skill.
 
 - `wiki_required_for: full-lifecycle-or-wiki-backed`
@@ -111,7 +113,7 @@ Run this gate after resolving the business-project root and intended route, but 
 - Keep the bootstrap routing handoff in memory until `project-init` creates the standard wiki; then persist the routing record in the appropriate lifecycle session.
 - Resume the pending stage only when the `project-init` return handoff identifies a supported `next_gate`. Initialization Level 1 or 2 alone must not be treated as feature-ready.
 - Explicit `project-init` and `project-base-init` requests are gate destinations, not inputs to this gate.
-- Default read-only behavior of a child stage, including Doctor diagnosis, is not an explicit no-write constraint. Only when the user explicitly says read-only, no writes, do not modify, or equivalent, report the missing wiki and ask before `project-init` writes; offer a source-only `lightweight-answer` alternative without losing the pending intent.
+- The read-only intent guard applies even without an explicit no-write phrase. Existing authorization must cover initialization; do not treat a child handoff or a missing directory as new permission.
 - A source-only answer stays `lightweight-answer`. A clearly source/diff-only review may use the narrow `quick-diff-review` exception, but it must not claim lifecycle or wiki integrity.
 
 ## Required First Check
