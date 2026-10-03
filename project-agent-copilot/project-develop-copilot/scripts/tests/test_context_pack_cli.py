@@ -125,6 +125,22 @@ class ContextPackCliTest(unittest.TestCase):
         self.assertEqual(result.stdout, b"")
         self.assertEqual(json.loads(result.stderr), {"status": "capture_error", "reason": "pack_budget_exceeded"})
 
+    def test_rejects_oversized_source_budgets(self):
+        for budget in (sys.maxsize, 2 ** 100):
+            with self.subTest(budget=budget):
+                result = self.call(self.manifest(), "--max-source-bytes", str(budget))
+                self.assertEqual(result.returncode, 2)
+                self.assertEqual(result.stdout, b"")
+                self.assertEqual(json.loads(result.stderr), {"status": "capture_error", "reason": "invalid_budget"})
+
+    def test_supported_source_budget_boundary_preserves_tiny_source_capture(self):
+        expected = self.call(self.manifest())
+        self.assertEqual(expected.returncode, 0)
+        result = self.call(self.manifest(), "--max-source-bytes", str(sys.maxsize - 1))
+        self.assertEqual(result.returncode, 0, result.stderr.decode("utf-8", errors="replace"))
+        self.assertEqual(result.stderr, b"")
+        self.assertEqual(result.stdout, expected.stdout)
+
     def test_empty_manifest_returns_empty_pack(self):
         result = self.call(b"[]")
         self.assertEqual(result.returncode, 0)

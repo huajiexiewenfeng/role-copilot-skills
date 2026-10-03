@@ -116,6 +116,17 @@ class ContextPackTest(unittest.TestCase):
         with self.assertRaisesRegex(PackError, "^pack_budget_exceeded$"):
             self.capture(max_pack_bytes=32)
 
+    def test_rejects_oversized_source_budgets(self):
+        for budget in (sys.maxsize, 2 ** 100):
+            with self.subTest(budget=budget), self.assertRaisesRegex(PackError, "^invalid_budget$"):
+                self.capture(max_source_bytes=budget)
+
+    def test_supported_source_budget_boundary_preserves_tiny_source_capture(self):
+        expected = self.capture()
+        with patch("pdc_context.pack._read_source", wraps=pack_module._read_source) as reader:
+            self.assertEqual(self.capture(max_source_bytes=sys.maxsize - 1), expected)
+            self.assertEqual(reader.call_count, 1)
+
     def test_invalid_ids_budgets_and_selection_counts(self):
         with self.assertRaises(PackError):
             build_pack(self.root, project_id="not a valid id", task_ref="t", selections=[])

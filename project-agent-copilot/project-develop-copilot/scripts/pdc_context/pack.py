@@ -3,6 +3,7 @@ import json
 import os
 import re
 import stat
+import sys
 from pathlib import Path
 
 MAX_SELECTIONS = 64
@@ -68,7 +69,8 @@ def _read_source(path: Path, limit: int) -> bytes:
             before = os.fstat(stream.fileno())
             if not stat.S_ISREG(before.st_mode):
                 raise PackError("not_regular_file")
-            raw = stream.read(limit + 1)
+            # A large budget must not become a large allocation for a small file.
+            raw = stream.read(min(limit, before.st_size) + 1)
             after = os.fstat(stream.fileno())
     except OSError as error:
         raise PackError("source_unavailable") from error
@@ -127,6 +129,8 @@ def build_pack(
     _identity(project_id)
     _identity(task_ref)
     _positive_int(max_source_bytes)
+    if max_source_bytes >= sys.maxsize:
+        raise PackError("invalid_budget")
     _positive_int(max_pack_bytes)
     if type(selections) is not list:
         raise PackError("invalid_selection")

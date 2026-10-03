@@ -8,6 +8,8 @@
 
 默认最多 64 项、每个来源 1 MiB、stdout 完整包 64 KiB，stdin 上限为 1 MiB。可用 `--max-source-bytes`、`--max-pack-bytes` 声明正整数字节预算。同一解析后来源路径在一包内只读取一次，各范围共享这次内容；不保证整个多文件来源树具有原子快照。工具不扫描项目、不自动补选、不改写文件、不连接模型、不写入状态数据库。请只输入已获授权且适合进入当前任务上下文的材料；工具不提供自动敏感内容识别或脱敏。
 
+来源预算支持 `1..sys.maxsize-1`，上限取当前 Python 平台的可索引整数范围并预留 1 字节读取余量；超出范围返回 `invalid_budget`。单次读取按已观测文件大小限制请求长度，小文件不会因声明大预算而申请对应大小的缓冲区。
+
 成功返回 `payload` 与 `payload_sha256`，退出码为 0。payload 的 `schema_version` 为 `pdc.context-pack.v0`。摘要覆盖按 UTF-8、键排序、紧凑分隔符序列化的 payload，不包含外层 JSON 或 stdout 的终止换行。entries 内保留所选文本的原始换行、选择顺序和重复选择。空选择数组返回空包，不证明知识缺失或质量合格。
 
 捕获或输入错误时 stdout 为空，stderr 包含 `status=capture_error` 与稳定 reason，退出码为 2；参数错误由 argparse 报告，stdout 断连返回非零，可能为退出码 3。退出成功不证明模型接收或采用了内容。
