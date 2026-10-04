@@ -172,3 +172,12 @@ SB10 不授权安装、生产试点或扫描对话；需在可加载仓库 Skill
 | SB08 | 固定 operation/scope、unknown 宿主/模型、capture-only 时长、安全单行回执；元数据临界时长预算回归 |
 | SB09 | 原文件和旧测试指纹保留；最终 133 项组合、两现有 checker；原跳过和未测环境明确 |
 | SB10 | 当前正式 Worker 的仓库 Skill 加载、索引检索、选段、实际新 CLI 与原生记录；仅纯合成 fixture |
+
+## Worker 局部返工 1（2026-10-04）
+
+- Manager 对 102e369 / v36 的首次提交接收至 v37，独立审查后将原任务转为 rework v38：旧并发测试的 200 ms 等待不能保证后到者在首次采集完成前进入。
+- Worker 原样执行 manager-review1-concurrency-probe.py，RED exit 1，1 个失败、0 个错误，复现 2 != 1。该探针与旧结果、日志均完整保留。
+- 只修 test_context_capture.py 的并发测试。以有界文件握手控制运行中后到者和完成后后到者，保留真实子进程、实际 S0 调用计数、完整返回/历史字节、引用、事件数量/顺序及来源不变断言。原产品代码和查询 Skill 保持原样。
+- GREEN：未修改的 Manager 探针 exit 0，1 项通过；受影响 capture 组 17 项全部通过。两个调度结果分别为 fresh + run_incomplete、fresh + replayed，实际捕获次数均为 1，最终事件均为 capture_started / pack_stored 两条。
+- 原 133 项组合记录对应首次提交已观察到的调度；本次验证为上述定向组和原样探针。完整组合与 SB10 未重跑，产品/Skill 无行为变化。Python 3.11/CI、生产及模型采用的未验证范围继续保留。
+- 返工提交、指纹、原样 RED/GREEN、受保护证据与正式第二次 submit 回执保存到本轮外置 worker-rework1-delivery.json。最终仍由 Manager 独立复审，不在本页预称验收。

@@ -201,3 +201,13 @@ assert first.evidence_ref.input_origin == "caller_supplied"
 - 程序 host_received/model_adoption 仍为 unknown，任务尝试归属 null，模型版本 unknown。原生工具返回可观察，不表示模型采用、全查询覆盖或 RSI 有效。
 - 两既有 checker 通过；原 Skill 字节经移除新增段可完整恢复，observation 原 10007 字节前缀完整保留，20 个保护文件不变。根 index/log 与 S1-A/其他用户文件不在 Worker 提交范围。
 - 最后交付和正式 submit 的实时状态写入外置 worker-delivery.json；本页不预先声称 Manager 接收、验收或关轮。SB01–SB10 本地证据映射见同 Flow 需求页及外部交付证据。
+
+## Worker 局部返工 1执行证据（2026-10-04）
+
+- 本段沿用原 task pdc-s1b-query-v0、原正式 Worker、原分支和权限；审查对象为 102e369，权威台账 rework v38。范围只包括并发测试与本 Flow 必要执行证据。
+- 原样 Manager 探针 RED：worker-rework1-probe-red，exit 1、1 failure/0 errors，在已完成后第二子进程正确重放的调度中复现旧断言 2 != 1。
+- 将旧 test_two_processes_only_one_executes_s0_then_history_replays 保留为显式完成后重放调度；新增 test_two_processes_inflight_loser_does_not_capture。两个真实子进程均先到 ready，父进程按状态握手放行，不依靠 200 ms 调度假设。
+- 运行中路径：获胜者在真实 S0 内等待 release，已持久化唯一起点；后到者必须完成并返回 run_incomplete 后才释放获胜者。完成路径：先确认获胜子进程完成并持久化终态，再放行后到者，必须返回 pack_stored / replayed=True。
+- 两路径严格校验一次实际捕获、原包完整 bytes、历史 bytes、引用、最终两条事件/顺序/唯一 ID、来源不变。所有其他 capture 测试的原 AST 保留；产品、Skill、Manager 探针和旧日志不改。
+- worker-rework1-probe-green：原探针 exit 0，1 test passed；worker-rework1-capture-green：17 tests passed。当前环境 Windows / Python 3.12.14；不追加无相关风险的完整回归或 SB10。
+- 准确提交号与原任务第二次 submit 以外置 worker-rework1-delivery.json/回执为准。Manager 独立复审、通知的直接用户许可与本地返工分别处理。

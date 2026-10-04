@@ -1,9 +1,11 @@
+import base64
 import dataclasses
 import hashlib
 import json
 import os
 import subprocess
 import sys
+import time
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -221,52 +223,114 @@ class ContextCaptureTest(unittest.TestCase):
         self.assertEqual(original, self.expected)
 
     def test_two_processes_only_one_executes_s0_then_history_replays(self):
+        self._two_processes_capture("completed")
+
+    def test_two_processes_inflight_loser_does_not_capture(self):
+        self._two_processes_capture("inflight")
+
+    def _two_processes_capture(self, schedule):
+        before_source = tree(self.source)
         counter = self.base / "capture-calls.txt"
         gate = self.base / "go"
-        child = '''import json,os,sys,time
+        child = '''import base64,dataclasses,json,os,sys,time
 from pathlib import Path
 sys.path.insert(0,sys.argv[1])
 from pdc_context.capture import capture_query
 from pdc_context.trace import TraceError
 import pdc_context.capture as capture
 original=capture.build_pack
+def wait_for(path):
+ deadline=time.monotonic()+15
+ while not path.exists():
+  if time.monotonic()>=deadline:raise TimeoutError("capture test handshake timed out")
+  time.sleep(0.01)
 def counted(*args,**kwargs):
  fd=os.open(sys.argv[5],os.O_CREAT|os.O_APPEND|os.O_WRONLY|getattr(os,"O_BINARY",0),0o600)
- os.write(fd,b"capture\\n");os.close(fd);time.sleep(0.2)
+ try:os.write(fd,b"capture\\n")
+ finally:os.close(fd)
+ Path(sys.argv[6]+".capturing").write_bytes(b"started")
+ if sys.argv[7]=="inflight":wait_for(Path(sys.argv[6]+".release"))
  return original(*args,**kwargs)
 capture.build_pack=counted
-Path(sys.argv[6]+sys.argv[7]).write_bytes(b"ready")
-while not Path(sys.argv[6]).exists():time.sleep(0.01)
+Path(sys.argv[6]+".ready"+sys.argv[8]).write_bytes(b"ready")
+wait_for(Path(sys.argv[6]+".go"+sys.argv[8]))
 try:
  result=capture_query(json.loads(sys.argv[4]),evidence_state_dir=Path(sys.argv[2]),trace_dir=Path(sys.argv[3]))
- print(json.dumps({"status":"pack_stored","replayed":result.replayed}))
+ print(json.dumps({"status":"pack_stored","replayed":result.replayed,
+ "pack_base64":base64.b64encode(result.pack_bytes).decode("ascii"),"ref":dataclasses.asdict(result.evidence_ref)}))
 except TraceError as error:print(json.dumps({"code":error.code}))
 '''
         args = [sys.executable, "-B", "-c", child, str(Path(__file__).resolve().parents[1]),
-                str(self.state), str(self.trace_dir), json.dumps(self.request), str(counter), str(gate)]
+                str(self.state), str(self.trace_dir), json.dumps(self.request), str(counter), str(gate), schedule]
         env = os.environ.copy()
         env.update({"PYTHONUTF8": "1", "PYTHONDONTWRITEBYTECODE": "1"})
-        processes = [subprocess.Popen(args + [str(index)], stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env) for index in range(2)]
-        results = []
+        processes, results = [], [None, None]
+
+        def wait_for(path):
+            deadline = time.monotonic() + 15
+            while not path.exists():
+                if time.monotonic() >= deadline:
+                    self.fail("capture children did not reach handshake: " + path.name)
+                time.sleep(0.01)
+
+        def collect(index):
+            process = processes[index]
+            stdout, stderr = process.communicate(timeout=20)
+            self.assertEqual(process.returncode, 0, stderr.decode("utf-8"))
+            results[index] = json.loads(stdout)
+
         try:
-            deadline = __import__("time").monotonic() + 15
-            while not all(Path(str(gate) + str(index)).exists() for index in range(2)):
-                if __import__("time").monotonic() > deadline:
-                    self.fail("capture children did not reach barrier")
-                __import__("time").sleep(0.01)
-            gate.write_bytes(b"go")
-            for process in processes:
-                stdout, stderr = process.communicate(timeout=20)
-                self.assertEqual(process.returncode, 0, stderr.decode("utf-8"))
-                results.append(json.loads(stdout))
+            for index in range(2):
+                processes.append(subprocess.Popen(args + [str(index)], stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env))
+            for index in range(2):
+                wait_for(Path(str(gate) + ".ready" + str(index)))
+            Path(str(gate) + ".go0").write_bytes(b"go")
+            wait_for(Path(str(gate) + ".capturing"))
+            if schedule == "inflight":
+                # The winner is blocked inside actual build_pack after Run start.
+                self.assertIsNone(processes[0].poll())
+                self.assertEqual(self.stored_run().status, "incomplete")
+                self.assertEqual(counter.read_bytes(), b"capture\n")
+                Path(str(gate) + ".go1").write_bytes(b"go")
+                collect(1)
+                self.assertEqual(results[1], {"code": "run_incomplete"})
+                self.assertIsNone(processes[0].poll())
+                self.assertEqual([(e.seq, e.kind) for e in self.stored_run().events], [(1, "capture_started")])
+                Path(str(gate) + ".release").write_bytes(b"go")
+                collect(0)
+            else:
+                # Both children exist, but release the loser only after exit.
+                collect(0)
+                self.assertEqual(self.stored_run().status, "pack_stored")
+                Path(str(gate) + ".go1").write_bytes(b"go")
+                collect(1)
+                self.assertEqual(results[1]["status"], "pack_stored")
+                self.assertTrue(results[1]["replayed"])
+                self.assertEqual(base64.b64decode(results[1]["pack_base64"], validate=True), self.expected)
+                self.assertEqual(results[1]["ref"], results[0]["ref"])
         finally:
             for process in processes:
                 if process.poll() is None:
                     process.kill()
-                    process.communicate()
+                    process.communicate(timeout=5)
         self.assertEqual(counter.read_bytes(), b"capture\n")
-        self.assertEqual(sum(item.get("status") == "pack_stored" for item in results), 1)
-        self.assertIn({"code": "run_incomplete"}, results)
-        self.assertEqual(self.capture().pack_bytes, self.expected)
-        self.assertEqual(len(self.stored_run().events), 2)
-        print("capture process results: " + json.dumps(results))
+        self.assertEqual(results[0]["status"], "pack_stored")
+        self.assertFalse(results[0]["replayed"])
+        self.assertEqual(base64.b64decode(results[0]["pack_base64"], validate=True), self.expected)
+        self.assertEqual(results[0]["ref"]["content_sha256"], hashlib.sha256(self.expected).hexdigest())
+        self.assertEqual(results[0]["ref"]["content_bytes"], len(self.expected))
+        history = self.capture()
+        self.assertTrue(history.replayed)
+        self.assertEqual(history.pack_bytes, self.expected)
+        self.assertEqual(self.read().pack_bytes, self.expected)
+        run = self.stored_run()
+        self.assertEqual(len(run.events), 2)
+        self.assertEqual([(e.seq, e.kind) for e in run.events], [(1, "capture_started"), (2, "pack_stored")])
+        self.assertEqual(len({e.event_id for e in run.events}), 2)
+        self.assertEqual(dataclasses.asdict(run.evidence_ref), results[0]["ref"])
+        self.assertEqual(counter.read_bytes(), b"capture\n")
+        self.assertEqual(tree(self.source), before_source)
+        print("capture process results: " + json.dumps({"schedule": schedule, "children": [
+            {key: item[key] for key in ("status", "replayed", "code") if key in item} for item in results],
+            "actual_capture_count": 1, "body_sha256": hashlib.sha256(history.pack_bytes).hexdigest(),
+            "events": [(e.seq, e.kind) for e in run.events]}))
