@@ -50,3 +50,64 @@ raise SystemExit(result.returncode)
 ```
 
 运行 `scripts/tests/test_context_pack.py` 与 `scripts/tests/test_context_pack_cli.py` 可验证库和无模型子进程输入输出。使用 `python -B -m unittest discover -s scripts/tests -p 'test_context_pack*.py' -v`；无法创建符号链接而跳过的测试必须单列，不能作为隔离通过证据。Python 3.11 的 Linux / Windows 支持仍需对应环境的真实测试，其他版本的本机通过结果不能代替它。
+
+## S1-A：项目绑定与冻结证据底座
+
+S1-A 提供内部 Python API，保存 S0 已生成的完整输出 bytes。它使用显式状态目录、SQLite 元数据和独立正文文件。以下说明仅覆盖本地证据存储；包已保存不能推出查询已执行、宿主已接收或模型已采用。
+
+### 记录与纯包校验
+
+`pdc_context.records` 提供不可变的 `ProjectBinding`、`EvidenceRef`、`PackDescriptor`，以及带稳定 `code` 的 `EvidenceError`。`pdc_context.evidence.validate_context_pack(emitted, max_bytes=65536)` 严格检查 bytes、UTF-8、唯一 JSON key、精确字段/类型/schema/origin、ID、范围、规范 JSON 和最终一个 LF；不读取来源文件，也不验证来源摘要的语义真实性。
+
+`payload_sha256` 校验 S0 payload；`content_sha256` 覆盖完整输出字节，包括最后的 LF。条目顺序、重复项、Unicode 和原文本换行均保留。存储返回的引用固定标记：
+
+- `storage_origin=runtime_observed`：存储程序观察到保存的包字节。
+- `input_origin=caller_supplied`：包来自调用方。
+- `observed_scope=stored_pack_bytes_only`：观察范围仅限冻结包字节。
+
+输入包保留原有 origin 字段，不升级为真实查询、完整上下文或宿主采用证据。`task_ref` 沿用调用方引用语义。
+
+### 显式创建、绑定与读取
+
+以 PDC 产品根为 cwd，将 `scripts` 加入 Python 模块搜索路径。以下 `pack_bytes` 为 S0 的实际完整输出；状态目录与项目根必须互不包含：
+
+```python
+from pathlib import Path
+from pdc_context.store import EvidenceStore
+
+state_dir = Path("/path/to/explicit-state")
+project_root = Path("/path/to/authorized-project")
+
+with EvidenceStore.create(
+    state_dir, project_id="trial-project", checkout_ref="checkout:one",
+    project_root=project_root,
+) as store:
+    ref = store.put_context_pack("evidence:one", pack_bytes)
+
+with EvidenceStore.open(
+    state_dir, project_id="trial-project", checkout_ref="checkout:one",
+) as history:
+    frozen_bytes = history.read_context_pack(ref)
+```
+
+一个状态目录属于一个项目。create 只接受新目录、空目录或匹配的合法本存储；已有项目、checkout、规范化根路径和字节预算必须一致。ID 只作为数据库值，不拼接为文件路径。项目根保存为规范化字符串。
+
+`store.bind_checkout(checkout_ref, project_root)` 显式新增工作副本；相同绑定幂等，路径冲突拒绝。它不会切换当前句柄的 checkout；用 open 选择已绑定的工作副本。open 默认只读，不创建、迁移或修复；显式 `read_only=False` 才返回可写句柄。close 幂等，支持 with。历史读取不要求当前源码或原项目根仍存在，也不会重新捕获源码。
+
+单条证据默认上限为 65536 字节。create 的 `max_evidence_bytes` 支持 `1..sys.maxsize-1`，拒绝 bool、零、负数和更大的值；预算存入配置，open 沿用它，create 重开时须匹配。这不是 Token 预算或总目录配额。SQLite 锁等待最多 1 秒；锁忙后的重试由调用方明确决定。
+
+### 持久化顺序与失败边界
+
+写入先校验完整输入，再开启 SQLite 写事务；已有 evidence_id 必须核对引用和正文。新正文完整写入、flush/fsync、发布并复核后，才插入并提交引用元数据。同 ID、同 checkout、同字节和同逻辑元数据返回相同引用；同 ID 异内容或异绑定返回 `evidence_conflict`，不覆盖原记录。
+
+文件与 SQLite 不属于同一个跨存储原子事务。发布前失败可残留临时文件；完整正文发布后、元数据提交前失败可留下未被引用的正文。同 ID 重试会复核并复用完整正文；损坏正文不会被覆盖或信任。若提交实际完成后返回路径发生异常，该次调用仍失败；调用方重开并显式重试可幂等核对既存记录，不从异常推断“未提交”。
+
+read 核对完整引用、当前项目/checkout、行元数据、正文类型、长度、完整字节摘要和 payload 摘要。缺失或损坏不会回退到当前源码，也不会静默修复。预期输入及存储故障通过 `EvidenceError.code` 返回：
+
+`invalid_id`、`invalid_budget`、`invalid_pack`、`pack_digest_mismatch`、`evidence_too_large`、`invalid_project_root`、`invalid_state_dir`、`state_in_project`、`binding_conflict`、`store_missing`、`store_read_only`、`store_busy`、`store_unavailable`、`store_corrupt`、`unsupported_schema`、`invalid_evidence_ref`、`evidence_conflict`、`evidence_missing`、`evidence_corrupt`。
+
+### 验证与支持范围
+
+`python -B -m unittest discover -s scripts/tests -p 'test_context_*.py' -v` 包含原 S0 回归和三个 S1-A 测试文件。测试使用 TemporaryDirectory 中的真实文件、SQLite、独立连接与子进程；故障注入只验证指定写入窗口。当前实际结果为 Windows / Python 3.12.14 下 87 项，86 通过、1 项原 S0 符号链接测试跳过；Python 3.11 执行与 CI 尚未验证。
+
+本段未接入查询，没有 ContextRun/TraceEvent、任务统计、Judge/Eval/Loop、GC、保留策略或项目总配额，也不能证明 RSI 收益。受控本地文件系统的绑定与完整性检查，不构成对抗性安全沙箱、网络盘或物理断电认证。

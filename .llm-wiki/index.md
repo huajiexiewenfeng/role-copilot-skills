@@ -4,7 +4,8 @@
 
 ## Active Flow
 
-- none；PDC 当前保持已发布核心行为，本轮 Lifecycle State Guard 升级已暂停。
+- [pdc-context-evidence-s1a](requirements/pdc-context-evidence-s1a.md)：Worker 已实现证据底座，Context 87 项（86 通过、1 项原 S0 跳过）；文本/文档及范围检查通过，待正式 submit 与 Manager 独立验收。
+- 历史 Lifecycle State Guard 升级保持暂停，不随本 Flow 恢复。
 
 ## Sources
 

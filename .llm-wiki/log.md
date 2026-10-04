@@ -2,6 +2,9 @@
 
 | Date | Flow | Event | Evidence |
 |---|---|---|---|
+| 2026-10-04 | `pdc-context-evidence-s1a` | Worker 按冻结计划完成 Task 1–3 RED/GREEN；真实 SQLite、独立连接、跨进程并发与指定失败窗口已验证。Context 87 项：86 通过、1 项原 S0 符号链接跳过；文本/文档 checker、原 S0/无关文件指纹与 3.11 语法检查通过；Python 3.11 执行/CI 未验证，正式 submit 与 Manager 验收待完成。 | `requirements/pdc-context-evidence-s1a.md` |
+| 2026-10-04 | `pdc-context-evidence-s1a` | 正式 Worker 核对 state v22、当前身份与 430c146 基线，原 S0 与无关文件指纹一致；开始执行冻结计划的 Task 1。 | `requirements/pdc-context-evidence-s1a.md` |
+| 2026-10-04 | `pdc-context-evidence-s1a` | 用户在 S1 三段设计后确认继续；Manager 建立项目绑定、冻结证据和 SQLite 底座的需求与计划。仅 S1-A 可进入正式 Worker 实现；S1-B/S1-C、旧 State Guard、发布与安装不在范围内。尚未取得本段代码或测试结果。 | `requirements/pdc-context-evidence-s1a.md` |
 | 2026-08-01 | `pdc-lifecycle-state-guard-v1` | 项目 Owner 判断当前 PDC 的 develop、fix、Base Graph 与 LLM Wiki 核心体验正常，而 State Guard 的净收益尚未被真实证据证明；决定将候选设计同步到 GitHub，但暂停升级，不生成执行计划或产品实现。Active Flow 恢复为 none。 | `requirements/pdc-lifecycle-state-guard-v1.md` |
 | 2026-08-01 | `pdc-lifecycle-state-guard-v1` | 项目 Owner 否决纯哲学契约集成；新设计收敛为只读 Python State Guard，通过 preflight、audit、verify-claim 处理初始化门禁、状态漂移和部分成功误报，当前停在 design-review。 | `requirements/pdc-lifecycle-state-guard-v1.md` |
 | 2026-08-01 | `pdc-llm-first-guardrails-contract-integration` | 项目 Owner 在设计评审中否决该方案；哲学应作为设计语言，不应成为显式 Skill 交付。该 Flow 未生成执行计划、未修改产品行为。 | `requirements/pdc-llm-first-guardrails-contract-integration.md` |
