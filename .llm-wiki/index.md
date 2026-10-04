@@ -4,7 +4,7 @@
 
 ## Active Flow
 
-- [pdc-context-evidence-s1a](requirements/pdc-context-evidence-s1a.md)：Worker 已实现证据底座，Context 87 项（86 通过、1 项原 S0 跳过）；文本/文档及范围检查通过，待正式 submit 与 Manager 独立验收。
+- [pdc-context-evidence-s1a](requirements/pdc-context-evidence-s1a.md)：首轮已接收并要求 P2 返工；只读模式类型校验已修复，返工 Context 89 项（88 通过、1 项原 S0 跳过）；文本/文档及范围检查通过，待再次 submit 与 Manager 独立复审。
 - 历史 Lifecycle State Guard 升级保持暂停，不随本 Flow 恢复。
 
 ## Sources

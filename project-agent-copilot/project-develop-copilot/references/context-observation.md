@@ -92,7 +92,7 @@ with EvidenceStore.open(
 
 一个状态目录属于一个项目。create 只接受新目录、空目录或匹配的合法本存储；已有项目、checkout、规范化根路径和字节预算必须一致。ID 只作为数据库值，不拼接为文件路径。项目根保存为规范化字符串。
 
-`store.bind_checkout(checkout_ref, project_root)` 显式新增工作副本；相同绑定幂等，路径冲突拒绝。它不会切换当前句柄的 checkout；用 open 选择已绑定的工作副本。open 默认只读，不创建、迁移或修复；显式 `read_only=False` 才返回可写句柄。close 幂等，支持 with。历史读取不要求当前源码或原项目根仍存在，也不会重新捕获源码。
+`store.bind_checkout(checkout_ref, project_root)` 显式新增工作副本；相同绑定幂等，路径冲突拒绝。它不会切换当前句柄的 checkout；用 open 选择已绑定的工作副本。open 的 `read_only` 仅接受真实 bool；省略或 True 保持只读，实际 False 返回可写句柄。其他类型在任何状态路径/文件/数据库访问前以 `invalid_read_only` 拒绝，不按真假值或与 bool 的相等关系放行。open 不创建、迁移或修复。close 幂等，支持 with。历史读取不要求当前源码或原项目根仍存在，也不会重新捕获源码。
 
 单条证据默认上限为 65536 字节。create 的 `max_evidence_bytes` 支持 `1..sys.maxsize-1`，拒绝 bool、零、负数和更大的值；预算存入配置，open 沿用它，create 重开时须匹配。这不是 Token 预算或总目录配额。SQLite 锁等待最多 1 秒；锁忙后的重试由调用方明确决定。
 
@@ -104,10 +104,10 @@ with EvidenceStore.open(
 
 read 核对完整引用、当前项目/checkout、行元数据、正文类型、长度、完整字节摘要和 payload 摘要。缺失或损坏不会回退到当前源码，也不会静默修复。预期输入及存储故障通过 `EvidenceError.code` 返回：
 
-`invalid_id`、`invalid_budget`、`invalid_pack`、`pack_digest_mismatch`、`evidence_too_large`、`invalid_project_root`、`invalid_state_dir`、`state_in_project`、`binding_conflict`、`store_missing`、`store_read_only`、`store_busy`、`store_unavailable`、`store_corrupt`、`unsupported_schema`、`invalid_evidence_ref`、`evidence_conflict`、`evidence_missing`、`evidence_corrupt`。
+`invalid_id`、`invalid_budget`、`invalid_read_only`、`invalid_pack`、`pack_digest_mismatch`、`evidence_too_large`、`invalid_project_root`、`invalid_state_dir`、`state_in_project`、`binding_conflict`、`store_missing`、`store_read_only`、`store_busy`、`store_unavailable`、`store_corrupt`、`unsupported_schema`、`invalid_evidence_ref`、`evidence_conflict`、`evidence_missing`、`evidence_corrupt`。
 
 ### 验证与支持范围
 
-`python -B -m unittest discover -s scripts/tests -p 'test_context_*.py' -v` 包含原 S0 回归和三个 S1-A 测试文件。测试使用 TemporaryDirectory 中的真实文件、SQLite、独立连接与子进程；故障注入只验证指定写入窗口。当前实际结果为 Windows / Python 3.12.14 下 87 项，86 通过、1 项原 S0 符号链接测试跳过；Python 3.11 执行与 CI 尚未验证。
+`python -B -m unittest discover -s scripts/tests -p 'test_context_*.py' -v` 包含原 S0 回归和三个 S1-A 测试文件。测试使用 TemporaryDirectory 中的真实文件、SQLite、独立连接与子进程；故障注入只验证指定写入窗口。当前实际结果为 Windows / Python 3.12.14 下 89 项，88 通过、1 项原 S0 符号链接测试跳过；Python 3.11 执行与 CI 尚未验证。
 
 本段未接入查询，没有 ContextRun/TraceEvent、任务统计、Judge/Eval/Loop、GC、保留策略或项目总配额，也不能证明 RSI 收益。受控本地文件系统的绑定与完整性检查，不构成对抗性安全沙箱、网络盘或物理断电认证。

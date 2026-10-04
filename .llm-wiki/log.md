@@ -2,6 +2,7 @@
 
 | Date | Flow | Event | Evidence |
 |---|---|---|---|
+| 2026-10-04 | `pdc-context-evidence-s1a` | Manager 接收首轮 v24 后实测非 bool 模式可写，记录 P2 rework v25；Worker 按两项回归完成 RED/GREEN，open 新增真实 bool 准入与 invalid_read_only。store 25 项、原样 Manager 探针 exit 0，Context 89 项（88 通过、1 项原 S0 跳过）；文本/文档与范围检查通过，原 store 23 项语句 AST 和范围外指纹保留；再次 submit/验收待完成。 | `requirements/pdc-context-evidence-s1a.md` |
 | 2026-10-04 | `pdc-context-evidence-s1a` | Worker 按冻结计划完成 Task 1–3 RED/GREEN；真实 SQLite、独立连接、跨进程并发与指定失败窗口已验证。Context 87 项：86 通过、1 项原 S0 符号链接跳过；文本/文档 checker、原 S0/无关文件指纹与 3.11 语法检查通过；Python 3.11 执行/CI 未验证，正式 submit 与 Manager 验收待完成。 | `requirements/pdc-context-evidence-s1a.md` |
 | 2026-10-04 | `pdc-context-evidence-s1a` | 正式 Worker 核对 state v22、当前身份与 430c146 基线，原 S0 与无关文件指纹一致；开始执行冻结计划的 Task 1。 | `requirements/pdc-context-evidence-s1a.md` |
 | 2026-10-04 | `pdc-context-evidence-s1a` | 用户在 S1 三段设计后确认继续；Manager 建立项目绑定、冻结证据和 SQLite 底座的需求与计划。仅 S1-A 可进入正式 Worker 实现；S1-B/S1-C、旧 State Guard、发布与安装不在范围内。尚未取得本段代码或测试结果。 | `requirements/pdc-context-evidence-s1a.md` |

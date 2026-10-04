@@ -296,6 +296,8 @@ class EvidenceStore:
 
     @classmethod
     def open(cls, state_dir: Path, *, project_id: str, checkout_ref: str, read_only: bool = True):
+        if type(read_only) is not bool:
+            raise EvidenceError("invalid_read_only")
         _id(project_id)
         _id(checkout_ref)
         state = _state_path(state_dir, existing=True)

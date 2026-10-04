@@ -141,6 +141,35 @@ class ContextStoreTest(unittest.TestCase):
         self.error("store_read_only", readonly.put_context_pack, "evidence:one", self.emitted)
         self.error("store_read_only", readonly.bind_checkout, "checkout:two", self.source)
         self.assertEqual(tree(self.state), before)
+        with self.open(read_only=True) as explicit:
+            self.error("store_read_only", explicit.put_context_pack, "evidence:one", self.emitted)
+            self.error("store_read_only", explicit.bind_checkout, "checkout:two", self.source)
+        self.assertEqual(tree(self.state), before)
+
+    def test_open_rejects_non_boolean_modes_before_state_or_database_access(self):
+        self.create().close()
+        before = tree(self.base)
+        for value in (None, 0, 0.0, "", [], {}, 1, 1.0, "false"):
+            with self.subTest(value=value):
+                with patch.object(store_module, "_state_path", wraps=store_module._state_path) as state_path:
+                    with patch.object(store_module, "_connect", wraps=store_module._connect) as connect:
+                        self.error("invalid_read_only", self.open, read_only=value)
+                    connect.assert_not_called()
+                state_path.assert_not_called()
+                self.assertEqual(tree(self.base), before)
+
+    def test_invalid_read_mode_is_rejected_before_converting_supplied_path(self):
+        class UnreadablePath:
+            def __fspath__(self):
+                raise AssertionError("state path must not be accessed")
+
+        for value in (None, 0, 0.0, "", [], {}, 1, 1.0, "false"):
+            with self.subTest(value=value):
+                self.error(
+                    "invalid_read_only", EvidenceStore.open, UnreadablePath(),
+                    project_id="project:one", checkout_ref="checkout:one", read_only=value,
+                )
+                self.assertFalse(self.state.exists())
 
     def test_open_and_history_read_issue_no_database_writes(self):
         store = self.create()

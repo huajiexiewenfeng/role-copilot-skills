@@ -149,7 +149,7 @@ with EvidenceStore.open(
 - [x] 执行 `$PdcPython -B scripts/check_text_quality.py --root .`、`$PdcPython -B scripts/check_doc_integrity.py --root .`，以及仓库根下 scoped `git diff --check`。
 - [x] 核对原 S0 五个只读代码/测试文件的指纹、无关 dirty 文件指纹、项目 fixture 前后树及暂存区；保留原有修改。文档是唯一获准变化的原 S0 文件。
 - [x] 记录每条实际命令、解释器/平台、exit code、通过/失败/跳过、代码版本和 SA 映射；未运行的 Python 3.11/CI 必须标未验证。若有证据表明影响了其他模块，再扩大相关回归，不机械重跑所有历史检查。
-- [ ] 在明确暂存范围且无他人暂存时，可本地精确 commit 本任务产品和协作文档；不 push、merge、rebase、安装或发布。
+- [x] 在明确暂存范围且无他人暂存时，可本地精确 commit 本任务产品和协作文档；不 push、merge、rebase、安装或发布。
 - [ ] 更新本 Flow 的开发/测试证据，保持 Manager acceptance / archive 未完成。保存交付 JSON 和原始日志，通过原 Worker 的正式 submit/notice 交给 Manager；不能自批或继续 S1-B。
 
 ## 自查与验收映射
@@ -162,6 +162,16 @@ Task 1 覆盖 SA04/SA10；Task 2 覆盖 SA01/SA02/SA03/SA06/SA07/SA09；Task 3 �
 
 本计划只引用 [需求中的唯一 Flow Record](../requirements/pdc-context-evidence-s1a.md)，不维护第二份进度状态表。
 
-## Worker 执行快照（2026-10-04）
+## Worker 首轮执行快照（2026-10-04，提交前）
 
 前三任务实现和验证完成；Context 87 项（86 通过、1 项原 S0 跳过），文本/文档检查 exit 0。S0 原文和只读文件、无关改动已核对；未执行 Python 3.11/CI。本文为本地 commit 和正式 submit/notice 前的执行快照，后续动作的实际版本及回执保存在本任务外部交付证据中；Manager acceptance/archive 未完成。
+
+## Worker 返工 1 执行快照（2026-10-04，再提交前）
+
+- [x] 接收原任务 P2，核对 rework v25、96fa34e 基线与文件指纹；原样 Manager 探针复现 6 组非法写入。
+- [x] 两项新回归先 RED：覆盖 9 种非 bool 值、无 IO 和不可转换路径；保留原有断言并追加显式 True 对照。
+- [x] open 入口只接受真实 bool，其他类型返回 invalid_read_only；store 25 项、原样 Manager 探针和 Context 89 项通过（88 通过、1 项原 S0 跳过）。
+- [x] 完成返工文本/文档、指纹、原断言与精确范围检查；本次正式暂存前再次核对索引为空。
+- [ ] 精确本地 commit 并由原 Worker 对同一任务再次 submit；通知许可另行核对，Manager 独立复审和 archive 未完成。
+
+首轮提交为 96fa34e / v23，已接收 v24 并被要求返工 v25；上面的首轮快照保留为历史，不代表当前验收状态。后续实际 commit、submit 与通知回执在本任务外部交付证据包，本文为再次提交前快照。

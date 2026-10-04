@@ -4,7 +4,7 @@
 
 - flow_id: `pdc-context-evidence-s1a`
 - title: S1-A 项目绑定与冻结证据底座
-- status: worker_verified
+- status: rework_verified
 - owner: 既有 manager-session Manager；正式 Worker 实现，Manager 独立验收。
 - 本次授权：项目 Owner 在 S1 三段设计后回复“继续”，推进 S1-A 任务书、实现与验证；S1-B/S1-C 不随本次启动。
 - 目的：让已生成的 ContextPack 可以被可靠保存、按版本读取和复核，为后续 Trace/Eval 提供输入；不把“已保存”当作“已查询、已接收或已采用”。
@@ -98,11 +98,11 @@
 | source | done | S0 已验收版本与本页 Sources | 2026-10-04 |
 | design | done | 用户确认的 S1 分段与本页设计契约 | 2026-10-04 |
 | plan | done | 同 flow_id 的执行计划 | 2026-10-04 |
-| development | done | Worker 完成 3 个模块、3 个测试文件与追加说明；正式 submit 和 Manager 验收尚未完成 | 2026-10-04 |
-| testing | done | Windows / Python 3.12.14：Context 87 项，86 通过、1 项原 S0 符号链接跳过；文本、文档、3.11 语法与范围检查通过（3.11 执行/CI 未验证） | 2026-10-04 |
+| development | done | 首轮已提交/接收并进入 P2 rework v25；Worker 修复 open 模式类型边界，待再次 submit 和 Manager 独立复审 | 2026-10-04 |
+| testing | done | 本次返工 store 25 项、Context 89 项（88 通过、1 项原 S0 跳过）及原样 Manager 探针通过；文本/文档、3.11 语法、原断言、指纹和范围检查通过 | 2026-10-04 |
 | archive | pending | 需 Manager 验收；Worker 不自行归档 | 2026-10-04 |
 
-## Worker 执行证据
+## Worker 首轮执行快照（提交前）
 
 - Task 1：先保存缺少 records 模块的 RED，再运行 11 项纯校验/记录测试得到 GREEN。
 - Task 2：先保存缺少 store 模块的 RED。首轮 GREEN 失败包含产品连接释放遗漏和测试夹具连接未关闭；新增真实连接回归重现后修复，22 项通过。补充绑定 API 非法 ID 用例后，本次组合回归包含 23 项 store 测试。
@@ -110,7 +110,18 @@
 - 组合命令：以产品根为 cwd，`$PdcPython -B -m unittest discover -s scripts/tests -p 'test_context_*.py' -v`，exit 0；87 项中 86 通过、1 项原 S0 符号链接跳过。新三组共 54 项通过，原 S0 为 32 通过、1 跳过。
 - 原始 stdout/stderr 与 RED/GREEN 命令记录保存在本任务的外部交付证据目录，逐条 SA01–SA12 映射由交付 JSON 保存；本页不复制工作站路径。
 - 文本质量与文档完整性 checker 均 exit 0；四份 Wiki 文档的 UTF-8/无 BOM、尾随空白、链接与工作站路径检查通过。五个 S0 只读文件、四个无关文件指纹一致，S0 说明原文 4486 字节完整保留；Context 模块/测试通过 Python 3.11 语法解析，但未运行 3.11。
-- 这是 Worker 验证结果，尚未正式 submit、收到 Manager 审查或验收。最终权限、提交与通知状态以正式台账和回执为准。
+- 以上为首轮提交前快照；首轮已正式 submit v23、接收 v24，并被要求 P2 返工 v25。当前事实见下面返工证据，最终验收和通知以权威台账/回执为准。
+
+## Worker 返工 1 执行证据
+
+- 首轮正式提交 v23 已由 Manager 接收为 v24；独立审查在 `96fa34e` 发现 P2：非 bool 的 read_only 被按真假值解释，6 种 falsy 值可意外写入；原任务进入 rework v25，尚未验收。
+- 局部修复：`EvidenceStore.open` 只接受真实 bool；其他类型在路径转换、文件和数据库访问前返回 `invalid_read_only`。省略/True 保持只读，实际 False 保留可写能力，不改变 schema 或 S0。
+- 新增两项回归，各覆盖 None、0、0.0、空字符串、空 list/dict、1、1.0、"false"；检查无状态路径/数据库访问、项目和状态树不变，以及无法转换的路径先被模式类型拒绝。原只读用例追加显式 True 对照，原断言保留。
+- RED：25 项 store 测试记录 18 个失败子案例；原样 Manager 探针 exit 1，复现 6 组意外写入。GREEN：25 项 store 全通过；原样探针 exit 0，3 组有效模式对照及 6 组非法模式均符合预期。
+- 组合回归命令沿用产品根 cwd：`$PdcPython -B -m unittest discover -s scripts/tests -p 'test_context_*.py' -v`，exit 0；89 项中 88 通过、1 项原 S0 符号链接跳过。原 87 项断言全部保留。
+- 原始审查/探针未修改，RED/GREEN 分别另存本任务外部证据目录。实际环境 Windows / Python 3.12.14；3.11 执行/CI 未验证。
+- 文本质量和文档完整性 checker 均 exit 0；7 文件范围、13 个范围外文件指纹、原 Manager 探针及 S0 原文 4486 字节均核对通过。原 23 个 store 测试的完整语句 AST 保留，只有新增断言和两项回归；3.11 语法通过，执行/CI 未验证。
+- 这是返工实现/测试快照，本次再次 submit 和 Manager 独立复审待完成；回报权限仍须单独核对，旧 S0 拒绝记录保留。
 
 ## 验证边界
 
