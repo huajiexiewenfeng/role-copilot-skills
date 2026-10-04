@@ -236,17 +236,17 @@ self.assertGreater(store.snapshot()["high_water_seq"], before["high_water_seq"])
 
 Files: 新 pdc_observation_cli.py、test_context_observation_cli.py；追加 context-observation.md。
 
-- [ ] 先写真实 subprocess RED：init/append/anchor/link/snapshot/export 子命令尚不存在。无子命令、未知参数、输入太大、重复 key、非 UTF-8 及缺库都不得产生状态。
-- [ ] CLI 所有子命令接受 --observation-dir、--project-id、--checkout-ref；init 另要求 --project-root、--evidence-state-dir、--trace-dir。append/anchor/link/export 从 stdin 接收单个 JSON；snapshot 可用 --data-cutoff；其余不接受任意 JSON 批处理。
-- [ ] export 的输入精确为 `{roster_id,snapshot}`；append/link/anchor 按前述合同。成功 stdout 是完整 canonical JSON 加 LF；stderr 一条有界 `pdc.observation-receipt.v0`，只含 action/status 与安全 ID/摘要，不能混入正文。init 成功输出绑定摘要，不输出业务正文。
-- [ ] 预期输入/存储错误 exit 2、stdout 为空、安全 JSON；stdout/stderr 断连非零，不回滚已提交记录、不声称送达。可复用既有 CLI 的边界思路，但不导入其私有函数或改变其行为。
-- [ ] CLI 入口守护 `if __name__ == '__main__'`；模块导入、--help 和不开启观测不创建任何目录。库异常与安全诊断分层，禁止输出任意异常文本。
-- [ ] 使用 sys.executable 而不是系统 python 别名启动子进程；真实 stdin/stdout/stderr bytes 比较，不能只 mock main。
-- [ ] 执行 `& $PdcPython -B -m unittest discover -s scripts/tests -p 'test_context_observation_cli.py' -v`；逐项覆盖正式入口及管道断连。
-- [ ] 在纯合成临时项目执行清单登记→真实 S1-B capture→link→结果/干预→snapshot/export；关闭路径没有新状态，开启路径项目树不变。保存原命令、返回 bytes/摘要及三类库的前后指纹，不运行真实业务或 Judge。
-- [ ] 追加说明，明确 caller_supplied 锚点、声明/观测分离、默认关闭、使用示例、快照口径及 C2/Eval/Loop 未实现。原说明前缀完整保留。
-- [ ] 执行相关组合 `& $PdcPython -B -m unittest discover -s scripts/tests -p 'test_context_*.py' -v`、`& $PdcPython -B scripts/check_text_quality.py`、`& $PdcPython -B scripts/check_doc_integrity.py` 和 scoped `git diff --check`；出现不相关基线故障保留日志并向 Manager 报告，不擅自修范围外。
-- [ ] 精确提交 `feat(pdc): expose opt-in task observation CLI`；保存实际计数/skip/环境及 C1-01–C1-10 映射，正式 submit 后等待 Manager 验收。不因提交就修改父 Flow 为 done。
+- [x] 先写真实 subprocess RED：init/append/anchor/link/snapshot/export 子命令尚不存在。无子命令、未知参数、输入太大、重复 key、非 UTF-8 及缺库都不得产生状态。
+- [x] CLI 所有子命令接受 --observation-dir、--project-id、--checkout-ref；init 另要求 --project-root、--evidence-state-dir、--trace-dir。append/anchor/link/export 从 stdin 接收单个 JSON；snapshot 可用 --data-cutoff；其余不接受任意 JSON 批处理。
+- [x] export 的输入精确为 `{roster_id,snapshot}`；append/link/anchor 按前述合同。成功 stdout 是完整 canonical JSON 加 LF；stderr 一条有界 `pdc.observation-receipt.v0`，只含 action/status 与安全 ID/摘要，不能混入正文。init 成功输出绑定摘要，不输出业务正文。
+- [x] 预期输入/存储错误 exit 2、stdout 为空、安全 JSON；stdout/stderr 断连非零，不回滚已提交记录、不声称送达。可复用既有 CLI 的边界思路，但不导入其私有函数或改变其行为。
+- [x] CLI 入口守护 `if __name__ == '__main__'`；模块导入、--help 和不开启观测不创建任何目录。库异常与安全诊断分层，禁止输出任意异常文本。
+- [x] 使用 sys.executable 而不是系统 python 别名启动子进程；真实 stdin/stdout/stderr bytes 比较，不能只 mock main。
+- [x] 执行 `& $PdcPython -B -m unittest discover -s scripts/tests -p 'test_context_observation_cli.py' -v`；逐项覆盖正式入口及管道断连。
+- [x] 在纯合成临时项目执行清单登记→真实 S1-B capture→link→结果/干预→snapshot/export；关闭路径没有新状态，开启路径项目树不变。保存原命令、返回 bytes/摘要及三类库的前后指纹，不运行真实业务或 Judge。
+- [x] 追加说明，明确 caller_supplied 锚点、声明/观测分离、默认关闭、使用示例、快照口径及 C2/Eval/Loop 未实现。原说明前缀完整保留。
+- [x] 执行相关组合 `& $PdcPython -B -m unittest discover -s scripts/tests -p 'test_context_*.py' -v`、`& $PdcPython -B scripts/check_text_quality.py`、`& $PdcPython -B scripts/check_doc_integrity.py` 和 scoped `git diff --check`；出现不相关基线故障保留日志并向 Manager 报告，不擅自修范围外。
+- [x] 精确提交 `feat(pdc): expose opt-in task observation CLI`；保存实际计数/skip/环境及 C1-01–C1-10 映射，正式 submit 后等待 Manager 验收。不因提交就修改父 Flow 为 done。
 
 ## 6. 任务书与验收交接
 
@@ -268,3 +268,13 @@ Files: 新 pdc_observation_cli.py、test_context_observation_cli.py；追加 con
 - Added actual 8 MiB and 1024-item budget rejection, shared-primary-task, missing Run, empty-frame cases. Material roster revision needs retained anchor basis: worker-task2-roster-red fails as expected.
 - Final worker-task2-final-green: 28/28 pass. Full real capture, immutable replay after Trace removal, binding/attempt conflict, original-null attribution, incomplete/complete versions, stored-body availability, cutoff/high-water, rollback, anchor damage, opposing/resolves and six-task material verified.
 - Source changes and current body damage do not alter previous report bytes. No semantic verdict/rate produced. Local commit and independent Manager acceptance are separate.
+
+## Worker Task 3 and delivery evidence (2026-10-04)
+
+- CLI RED worker-cli-red: entry file absent, 9 tests with expected failures/subcase errors. CLI GREEN worker-cli-green: 9/9 pass with real stdin/stdout/stderr bytes and both broken pipes.
+- Full worker-context-all: 172 total, 171 pass, one original S0 symlink skip. Module counts: observation 29, CLI 9; old Context 134. Windows Python 3.12.14 executed; Python 3.11 syntax only, CI/3.11 execution unverified.
+- End-to-end contains ordinary query with observation disabled, then independent roster/anchor, real S1-B CLI capture, link, outcome/intervention/coverage, snapshot and repeated export. Raw bytes/base64 commands plus source and three-store fingerprints are retained in stdout and worker-e2e.json. Evidence/Trace/source unchanged by observation; replay/export leave all three libraries unchanged.
+- Final review found four SQLite TEXT columns could be BLOB-corrupted and leak AttributeError. Added one regression with four actual corruption subcases, recorded RED then GREEN; local correction is confined to the owned observation_store and test file within C1. No original Task 1 assertion removed.
+- Snapshot clock now selected inside the same read transaction; relevant five existing snapshot/CLI tests passed afterward (worker-final-snapshot-check). Binding test strengthened for root, project, valid foreign-checkout Run and Observation checkout. The public Trace API rejects foreign-checkout reads as trace_corrupt, safely exposed as trace_unavailable; original attempt/refusal checks remain. worker-final-binding-green passed after replacing an initially corrupted-FK fixture with valid public API creation.
+- Text/doc checks exit 0; scoped diff and Python 3.11 syntax checks pass. Original documentation prefix 17559 bytes and all 50 protected fingerprints preserved. Exactly seven product and two C1 Wiki files belong to the combined three local commits.
+- Current direct human S1-C1 reporting grant verified in Worker reply 01a1067b-0ab8-7800-807e-98cf2ef9e93c; original S0 denial retained. Formal submit/notice receipts follow in the external evidence directory; Manager acceptance remains pending.

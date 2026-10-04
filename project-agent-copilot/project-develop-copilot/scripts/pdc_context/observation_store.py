@@ -154,6 +154,7 @@ class ObservationStore:
         require(connection.execute("PRAGMA foreign_key_check").fetchone() is None, "store_corrupt")
         rows = connection.execute("SELECT id,config_json,config_sha256 FROM config").fetchall()
         require(len(rows) == 1 and rows[0][0] == 1, "store_corrupt")
+        require(type(rows[0][1]) is str and type(rows[0][2]) is str, "store_corrupt")
         config = parse_json(rows[0][1].encode("utf-8"), code="store_corrupt")
         exact(config, CONFIG_KEYS, "store_corrupt")
         require(digest(config) == rows[0][2] and canonical_json(config).decode("utf-8") == rows[0][1], "store_corrupt")
@@ -181,12 +182,13 @@ class ObservationStore:
         if row is None: return None
         seq, kind, stamp, input_sha, content_sha, raw = row
         require(type(seq) is int and seq >= 1 and kind in ("record", "anchor"), "store_corrupt")
+        require(type(raw) is str and type(input_sha) is str and type(content_sha) is str, "store_corrupt")
         timestamp(stamp, code="store_corrupt")
         value = parse_json(raw.encode("utf-8"), code="store_corrupt")
         require(canonical_json(value).decode("utf-8") == raw and digest(value) == input_sha, "store_corrupt")
         if kind == "record":
             stored = self._connection.execute("SELECT record_json FROM records WHERE item_id=?", (item_id,)).fetchone()
-            require(stored is not None, "store_corrupt")
+            require(stored is not None and type(stored[0]) is str, "store_corrupt")
             record = parse_json(stored[0].encode("utf-8"), code="store_corrupt")
             try:
                 self._validate_stored_record(record, value)
@@ -197,7 +199,7 @@ class ObservationStore:
                 "checkout_ref": self._config["checkout_ref"], "seq": seq, "recorded_at": stamp,
                 "input_sha256": input_sha, "content_sha256": content_sha, "source_origin": "caller_declared", "record": record}
         stored = self._connection.execute("SELECT anchor_json FROM anchors WHERE item_id=?", (item_id,)).fetchone()
-        require(stored is not None, "store_corrupt")
+        require(stored is not None and type(stored[0]) is str, "store_corrupt")
         anchor = parse_json(stored[0].encode("utf-8"), code="store_corrupt")
         exact(anchor, ANCHOR_KEYS, "store_corrupt")
         require((anchor["anchor_id"], anchor["seq"], anchor["recorded_at"], anchor["input_sha256"], anchor["content_sha256"],
@@ -265,7 +267,7 @@ class ObservationStore:
                 self._reference(entry["task_ref"], "task")
                 for ref in entry["reason_anchor_ids"]: self._reference(ref, "anchor")
                 require(entry["inclusion"] in ("included", "unknown") or bool(entry["reason_anchor_ids"]), "record_conflict")
-            prior = [json.loads(row[0]) for row in self._connection.execute("SELECT record_json FROM records")]
+            prior = [self._entry(row[0])["record"] for row in self._connection.execute("SELECT item_id FROM records").fetchall()]
             prior = [r for r in prior if r["kind"] == "roster" and r["payload"]["cohort_ref"] == payload["cohort_ref"]]
             if not prior:
                 require(payload["revision"] == 1 and payload["previous_roster_id"] is None, "record_conflict")
@@ -401,11 +403,12 @@ class ObservationStore:
             return self._entry(record["record_id"])
 
     def snapshot(self, *, data_cutoff=None):
-        now = utc_now()
-        cutoff = now if data_cutoff is None else data_cutoff
-        timestamp(cutoff, code="invalid_snapshot")
-        require(cutoff <= now, "invalid_snapshot")
+        if data_cutoff is not None: timestamp(data_cutoff, code="invalid_snapshot")
         with self._transaction():
+            now = utc_now()
+            cutoff = now if data_cutoff is None else data_cutoff
+            timestamp(cutoff, code="invalid_snapshot")
+            require(cutoff <= now, "invalid_snapshot")
             high = self._connection.execute("SELECT coalesce(max(seq),0) FROM entries").fetchone()[0]
             frame = {"schema_version": SNAPSHOT_SCHEMA, "store_id": self._config["store_id"],
                 "project_id": self._config["project_id"], "checkout_ref": self._config["checkout_ref"],

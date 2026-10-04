@@ -181,3 +181,73 @@ Files, S1-A SQLite and Trace SQLite are not one atomic transaction. Failure befo
 Trace codes include invalid_request, request_too_large, metadata_too_large, invalid_terminal, trace_missing, trace_read_only, trace_busy, trace_unavailable, trace_corrupt, run_missing, run_conflict and run_incomplete. Existing safe PackError/EvidenceError codes propagate; unexpected errors become capture_unavailable. CLI argument errors use invalid_arguments; broken stdout uses output_unavailable.
 
 Capture failure does not change the business query result or write a Flow Record failure. The Skill continues ordinary query and reports the gap. The natural-language Project Context Pack can include synthesis or uncaptured evidence; associate a receipt only with the captured subset. This slice adds no Eval, RSI scores, task counts, services, retention policy, GC or production collection. Program tests and the controlled Codex Skill query are reported separately.
+
+## S1-C1：显式任务观测
+
+新增独立 ObservationStore 和 pdc_observation_cli.py。普通查询不会自动调用它，模块导入、--help 不创建状态。任务总体来自独立清单，不能由 Run/Attempt 数反推。
+
+### 来源、绑定与历史
+
+- Observation、Evidence、Trace 和业务根两两互不包含。Observation 只创建 observation.sqlite3 及 SQLite 临时事务文件；登记任务/清单无需已有 Trace，link 时才只读验证真实 Run、项目、checkout、业务根。
+- task/roster/attempt/outcome/intervention/coverage 及 source 全是 caller_declared。source 精确为 kind/ref；agent_reported、human_confirmed、host_observed 是声明标签，不认证提交者身份。成功、成熟、纠正因果都需人/Agent 根据材料复核。
+- 锚点输入是 caller_supplied。metadata 精确为 kind/source/locator/declared_sha256；locator 是不透明定位符，不读取文件、URL 或执行文本。正文为 bytes 或 CLI body_text，只验证严格 UTF-8 原字节、长度、可选声明摘要。有正文 observed_scope=stored_text_bytes_only、availability=stored_text；无正文 reference_only/external_reference，程序计算的摘要和长度为 null。
+- generic append 拒绝 run_association 和伪造的程序字段。link 保存公开 TraceStore.get_run/as_dict 的完整 canonical 快照及摘要，body_availability 单列 available/unavailable/not_stored。capture_started、pack_stored、正文可读、宿主收到、模型采用是不同事实，关联不提升为业务成功。
+- exclusive 恰好一个清单任务，匹配原 task 和已知 attempt；shared 至少两个清单任务，保留原主任务且 attempt=null；unknown 不猜归属。原 Run attempt=null 时补充归属保持 annotation_origin=caller_declared。
+- 同 ID 同输入返回首次 seq/recorded_at，不追加；异输入冲突。supersedes/resolves 保留历史关系，不裁决最后一条。实质目标变化新建 task_ref/predecessor；roster 逐版递增不分叉，实质修订保留 reason_anchor_ids。取消、不适用、未成熟和相反 outcome 均可见。
+- ID 在记录/锚点之间统一；统一单调序列，BEGIN IMMEDIATE、最多一秒锁等待、失败 rollback、无自动重试。open 默认只读，仅真实 bool 可指定模式；缺库不创建，历史读取不要求当前业务根存在。未知库版本/结构和摘要损坏报错，不自动迁移。
+
+### PowerShell 使用示例
+
+确认业务根已经存在，且已获准保存证据。示例四个目录各自独立；解释器和 CLI 路径应按当前环境核实：
+
+```powershell
+$PdcPython = 'C:/Users/admin/.cache/codex-runtimes/codex-primary-runtime/dependencies/python/python.exe'
+$PdcCli = 'D:/tmp/github/role-copilot-skills/project-agent-copilot/project-develop-copilot/scripts/pdc_observation_cli.py'
+$PdcObsArgs = @('--observation-dir', 'D:/pdc-observation-demo/observation',
+                '--project-id', 'project:demo', '--checkout-ref', 'checkout:demo')
+& $PdcPython -B $PdcCli init @PdcObsArgs --project-root D:/pdc-observation-demo/project --evidence-state-dir D:/pdc-observation-demo/evidence --trace-dir D:/pdc-observation-demo/trace
+@'
+{"schema_version":"pdc.observation-record.v0","record_id":"task:t1","kind":"task","event_time":null,"source":{"kind":"agent_reported","ref":"demo:goal"},"supersedes":null,"payload":{"task_ref":"task:t1","goal_version":"goal:v1","goal_text":"CRUD follows MyBatis","task_family":"crud","applicability":"applicable","basis_anchor_ids":[],"predecessor_task_ref":null}}
+'@ | & $PdcPython -B $PdcCli append @PdcObsArgs
+@'
+{"schema_version":"pdc.observation-record.v0","record_id":"roster:r1","kind":"roster","event_time":null,"source":{"kind":"human_confirmed","ref":"demo:rule"},"supersedes":null,"payload":{"cohort_ref":"cohort:c","revision":1,"previous_roster_id":null,"rule_text":"Independent task roster","window_start":"2026-10-01T00:00:00.000Z","window_end":"2026-10-31T23:59:59.999Z","registration":"prospective","entries":[{"task_ref":"task:t1","inclusion":"included","reason_anchor_ids":[]}]}}
+'@ | & $PdcPython -B $PdcCli append @PdcObsArgs
+@'
+{"anchor_id":"anchor:check","metadata":{"kind":"test_output","source":{"kind":"human_confirmed","ref":"demo:check"},"locator":"opaque:provided-excerpt","declared_sha256":null},"body_text":"Caller supplied excerpt"}
+'@ | & $PdcPython -B $PdcCli anchor @PdcObsArgs
+```
+
+link 前应已存在真实 S1-B Run，不自动采集或创建旧库。stdin 示例：
+
+```json
+{"record_id":"association:l1","run_id":"run:r1","roster_id":"roster:r1","association":"exclusive","task_refs":["task:t1"],"task_attempt_ref":null,"source":{"kind":"agent_reported","ref":"demo:link"},"event_time":null,"supersedes":null}
+```
+
+将该 JSON 传给 link @PdcObsArgs。所有子命令 init/append/anchor/link/snapshot/export 均要求 observation-dir/project-id/checkout-ref。append/anchor/link/export 从 stdin 接收一个 JSON，不支持批处理；init/snapshot 不接收记录。snapshot 可指定 --data-cutoff（UTC 毫秒，创建时不得在未来）。
+
+snapshot @PdcObsArgs 输出 pdc.observation-snapshot.v0：store_id、project_id、checkout_ref、data_cutoff、high_water_seq、snapshot_sha256。保存原对象，并将精确输入 `{"roster_id":"roster:r1","snapshot":...}` 传给 export @PdcObsArgs，不能重取最新快照冒充原版本。
+
+### 固定快照与导出
+
+快照在同一读事务取得统一 high_water_seq。所有记录、锚点和历史依赖同时受 seq <= high_water_seq 与 recorded_at <= data_cutoff 约束。event_time 更早的迟到记录和时钟回拨后的新增序号不进入旧窗口；不可见依赖报 missing_reference，不取未来材料补齐。
+
+导出字段为 schema_version、snapshot、roster、tasks、runs、associations、shared_associations、unknown_associations、anchors。每个任务保留纳入分类/依据、原 attempt/outcome/intervention/coverage 和关联；Run 按 run_id/快照摘要去重，共享与未知归属单列，不复制为多个成功。缺 outcome 输出 outcome_unknown，缺完整干预观察声明输出 intervention_coverage_unknown；自报缺产物标注 success_without_artifact；相反声明标注 opposing_outcome_declarations。工具不按 latest 裁决、不制造零纠正或成功率。
+
+anchor 正文不进入导出，availability 仅描述窗口保存的元数据。当前 read_anchor 正文损坏报 store_corrupt，不改变旧导出、不重读 Trace/源文件，不附易变生成时间。同一库/roster/snapshot 的 canonical JSON+LF 原字节一致。
+
+| 预算 | 上限 |
+|---|---|
+| record canonical UTF-8 | 64 KiB |
+| anchor 正文 | 64 KiB 严格 UTF-8 文本 |
+| CLI 单个输入 | 1 MiB |
+| roster 任务、各引用列表 | 各 64 |
+| 一次导出相关记录及锚点 | 1024 |
+| 完整导出含 LF | 8 MiB |
+
+拒绝未知字段、重复 key、非有限数、浮点/bool 代替整数、过深嵌套、NUL、不合法 ID/UTF-8 和未知 schema。超预算整体失败，不输出截断 JSON。
+
+成功 stdout 为完整 canonical JSON+LF；stderr 一条 pdc.observation-receipt.v0，仅含 action/status/output_sha256，不含正文。init stdout 仅含项目标识和绑定摘要。预期错误 exit 2、stdout 为空、stderr 安全 code；stdout/stderr 断连非零，已提交记录保留，不声明宿主送达。错误不输出任意异常、路径或堆栈。
+
+错误码包括 invalid_record、record_too_large、invalid_anchor、anchor_too_large、invalid_id、invalid_read_only、missing_reference、record_conflict、anchor_conflict、binding_conflict、invalid_state_dir、state_in_project、store_missing、store_busy、store_corrupt、store_unavailable、unsupported_schema、trace_unavailable、invalid_snapshot、export_too_large、invalid_arguments、output_unavailable；补充 read_only、input_too_large、observation_unavailable。
+
+C1 尚未实现 C2 配额/保留/清理、正式指标、Eval/Judge、Loop、自动重试和调度。不承诺对本机写权限攻击的抵抗、跨库原子性、网络盘或物理断电恢复。纯合成六任务 Fixture 验证材料和历史重现，不代表真实长期效果评估。

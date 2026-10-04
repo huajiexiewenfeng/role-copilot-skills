@@ -297,6 +297,22 @@ with ObservationStore.open(base/'obs',project_id='project:p',checkout_ref='check
         self.store.close(); self.store.close()
         self.assert_code("store_unavailable", self.store.get_record, "task:t1")
 
+    def test_corrupt_sqlite_text_column_types_have_stable_errors(self):
+        self.store.append_record(task()); self.store.put_anchor("anchor:a", anchor_metadata(), b"body")
+        db = sqlite3.connect(self.obs / "observation.sqlite3"); self.addCleanup(db.close)
+        for table, column, fn, ref in (("config","config_json",self.store.get_record,"task:t1"),
+            ("entries","input_json",self.store.get_record,"task:t1"),
+            ("records","record_json",self.store.get_record,"task:t1"),
+            ("anchors","anchor_json",self.store.read_anchor,"anchor:a")):
+            with self.subTest(table=table):
+                where = "id=1" if table == "config" else "item_id='" + ref + "'"
+                old = db.execute("SELECT " + column + " FROM " + table + " WHERE " + where).fetchone()[0]
+                try:
+                    db.execute("UPDATE " + table + " SET " + column + "=? WHERE " + where, (b"corrupted blob",)); db.commit()
+                    self.assert_code("store_corrupt", fn, ref)
+                finally:
+                    db.execute("UPDATE " + table + " SET " + column + "=? WHERE " + where, (old,)); db.commit()
+
 
 def link_request(run_id="run:r1", record_id="association:l1", **changes):
     return {"record_id": record_id, "run_id": run_id, "roster_id": "roster:r1",
@@ -352,13 +368,28 @@ class LinkSnapshotTest(unittest.TestCase):
         self.assert_code("record_conflict", self.store.link_run, link_request())
         self.assert_code("record_conflict", self.store.link_run, link_request(task_attempt_ref="attempt:b"))
         self.store.link_run(link_request(task_attempt_ref="attempt:a1"))
-        self.create_capture("run:null")
+        null_capture = self.create_capture("run:null")
         added = self.store.link_run(link_request("run:null", "association:null", task_attempt_ref="attempt:a1"))
         self.assertIsNone(added["record"]["payload"]["run_snapshot"]["request"]["task_attempt_ref"])
         self.assertEqual(added["record"]["payload"]["annotation_origin"], "caller_declared")
         db = sqlite3.connect(self.trace / "trace.sqlite3"); self.addCleanup(db.close)
         db.execute("UPDATE checkouts SET project_root=?", (str(self.base),)); db.commit()
         self.assert_code("binding_conflict", self.store.link_run, link_request("run:null", "association:bad"))
+        db.execute("UPDATE checkouts SET project_root=?", (os.path.normcase(str(self.root)),)); db.commit()
+        db.execute("UPDATE config SET project_id='project:other'"); db.commit()
+        self.assert_code("binding_conflict", self.store.link_run, link_request("run:null", "association:project"))
+        db.execute("UPDATE config SET project_id='project:p'"); db.commit()
+        from pdc_context.store import EvidenceStore
+        from pdc_context.trace import TraceStore
+        from pdc_context.capture import capture_query
+        with EvidenceStore.open(self.evidence, project_id="project:p", checkout_ref="checkout:c", read_only=False) as evidence:
+            evidence.bind_checkout("checkout:other", self.root)
+        with TraceStore.create(self.trace, evidence_state_dir=self.evidence, project_id="project:p", checkout_ref="checkout:other"): pass
+        foreign_request = {**null_capture.run.request, "run_id":"run:other-checkout", "checkout_ref":"checkout:other"}
+        capture_query(foreign_request, evidence_state_dir=self.evidence, trace_dir=self.trace)
+        # The existing public Trace reader refuses a Run outside its checkout.
+        self.assert_code("trace_unavailable", self.store.link_run, link_request("run:other-checkout", "association:checkout"))
+        self.assert_code("binding_conflict", ObservationStore.open, self.obs, project_id="project:p", checkout_ref="checkout:other")
 
     def test_shared_unknown_and_generic_forgery(self):
         self.prepare(); self.create_capture()
