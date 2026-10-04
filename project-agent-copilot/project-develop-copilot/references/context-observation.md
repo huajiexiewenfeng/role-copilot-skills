@@ -111,3 +111,73 @@ read 核对完整引用、当前项目/checkout、行元数据、正文类型、
 `python -B -m unittest discover -s scripts/tests -p 'test_context_*.py' -v` 包含原 S0 回归和三个 S1-A 测试文件。测试使用 TemporaryDirectory 中的真实文件、SQLite、独立连接与子进程；故障注入只验证指定写入窗口。当前实际结果为 Windows / Python 3.12.14 下 89 项，88 通过、1 项原 S0 符号链接测试跳过；Python 3.11 执行与 CI 尚未验证。
 
 本段未接入查询，没有 ContextRun/TraceEvent、任务统计、Judge/Eval/Loop、GC、保留策略或项目总配额，也不能证明 RSI 收益。受控本地文件系统的绑定与完整性检查，不构成对抗性安全沙箱、网络盘或物理断电认证。
+
+
+## S1-B: optional query capture and independent Trace
+
+Capture is opt-in and disabled by default. Ordinary queries do not import the new entrypoint, depend on Python or write telemetry. Explicit retention and state-write authorization must cover the selected body and both external directories. Reuse applicable authorization for controlled fixtures.
+
+### Layout and explicit initialization
+
+evidence_state_dir is an existing S1-A store. trace_dir/trace.sqlite3 is separate: these directories must not contain each other or the project root, and the project root must not contain either directory. Trace files inside S1-A state would break the original create allowlist. capture/read never initialize missing state.
+
+With the PDC scripts directory on the Python import path, explicitly initialize a new authorized fixture:
+
+```python
+from pathlib import Path
+from pdc_context.store import EvidenceStore
+from pdc_context.trace import TraceStore
+
+project_root = Path("<authorized-project-root>")
+evidence_state_dir = Path("<external-evidence-dir>")
+trace_dir = Path("<separate-external-trace-dir>")
+with EvidenceStore.create(evidence_state_dir, project_id="project:example",
+                          checkout_ref="checkout:example", project_root=project_root):
+    pass
+with TraceStore.create(trace_dir, evidence_state_dir=evidence_state_dir,
+                       project_id="project:example", checkout_ref="checkout:example"):
+    pass
+```
+
+Reuse matching existing S1-A state in normal use. CLI init only creates Trace; it never implicitly creates EvidenceStore or the business Wiki:
+
+```text
+python -B scripts/pdc_query_capture_cli.py init --evidence-state-dir <external-evidence-dir> --trace-dir <separate-external-trace-dir> --project-id project:example --checkout-ref checkout:example
+python -B scripts/pdc_query_capture_cli.py capture --evidence-state-dir <external-evidence-dir> --trace-dir <separate-external-trace-dir>
+python -B scripts/pdc_query_capture_cli.py read --evidence-state-dir <external-evidence-dir> --trace-dir <separate-external-trace-dir> --project-id project:example --checkout-ref checkout:example --run-id run:example
+```
+
+### Public interfaces and bounded request
+
+Old S0/S1-A interfaces and schema remain unchanged. New interfaces:
+
+- validate_request(mapping) -> dict: pure strict validation/normalization before IO.
+- TraceStore.create(trace_dir, *, evidence_state_dir, project_id, checkout_ref): explicit initialization after verifying existing S1-A binding.
+- TraceStore.open(trace_dir, *, evidence_state_dir, project_id, checkout_ref, read_only=True): no creation, migration or repair; read_only must be a real bool.
+- trace.begin_run(request) -> bool: atomically persist a unique Run and capture_started; True identifies the one capture winner.
+- trace.finish_run(run_id, *, evidence_ref=None, error_code=None): exactly one success reference or safe code; immutable terminal.
+- trace.get_run(run_id) -> ContextRun: immutable validated history; missing terminal is incomplete.
+- CaptureRequest.from_mapping(request) and capture_query(request, *, evidence_state_dir, trace_dir) -> CaptureResult.
+- read_capture(run_id, *, evidence_state_dir, trace_dir, project_id, checkout_ref) -> CaptureResult: read-only frozen body verification without current sources.
+
+capture receives a pdc.query-capture-request.v0 JSON object on stdin. Required: schema_version, run_id, project_id, checkout_ref, task_ref, absolute project_root and selections. Each selection has exactly source_path (POSIX relative), start_line, end_line, expected_sha256 (full source file digest). Order and duplicates remain significant. Supplied packs, success flags and origin assertions are rejected.
+
+Optional task_attempt_ref/retry_of_run_id default to null; max_source_bytes/max_pack_bytes default to 1048576/65536. versions defaults to {} (unknown); only pdc/skill/model ID strings are accepted as caller_declared. IDs use the existing ASCII 1..128 contract. Input is at most 1 MiB, selections at most 64, complete Run metadata and each CLI receipt at most 16 KiB. Validation reserves the terminal reference and duration digits before IO. SQLite lock waiting is at most one second, without internal retry.
+
+Order: validate and read-only binding preflight, unique Run start, actual S0 build_pack, original bytes into S1-A put_context_pack, terminal reference, then return the same bytes. Evidence ID is capture: plus SHA-256 of run_id. EvidenceRef retains caller_supplied / stored_pack_bytes_only; the separate producer record describes actual local orchestration and selected_source_capture_and_storage. Trusted local execution is assumed; writable local records are not authenticated signatures.
+
+### Output, history and failure boundaries
+
+capture/read success: stdout is the exact S0 byte pack; stderr is one pdc.query-capture-receipt.v0 JSON line with status=pack_stored, run_id, EvidenceRef, replayed and observation boundaries; exit 0. The full byte digest is evidence_ref.content_sha256. init has empty stdout and status=trace_initialized, without a capture reference.
+
+Expected argument/input/capture/storage errors: empty stdout, safe JSON code and status=capture_error, exit 2. Exception text, source body and paths are excluded. Broken stdout/stderr returns nonzero (3), may partially emit bytes, and never rewrites the stored terminal. pack_stored does not establish output receipt.
+
+ContextRun has operation=query_pack_capture. Events are capture_started (seq 1) and pack_stored or capture_failed (seq 2), with fixed IDs and producer pdc.query-capture. It does not record preceding query_started or fabricated model-use events. host_received/model_adoption stay unknown. capture_duration_ms covers this capture interval only; a backward clock gives null. Declared versions do not become host measurements.
+
+Same run_id and identical normalized request replays history: completed runs verify frozen reference/body without current sources; failed runs return the original error; incomplete returns run_incomplete. Changed requests return run_conflict. Retry requires an explicit new run_id and may declare retry_of_run_id; it does not create another business task. Concurrent processes have at most one S0 capture winner.
+
+Files, S1-A SQLite and Trace SQLite are not one atomic transaction. Failure before Run start has no recorded Run. After start, capture/storage failure attempts a safe failure terminal; failed terminal persistence leaves incomplete. Stored bytes followed by a failed success-terminal write also leave incomplete. No automatic repair or cleanup occurs. If a terminal committed before a response error, explicit replay reconciles stored history.
+
+Trace codes include invalid_request, request_too_large, metadata_too_large, invalid_terminal, trace_missing, trace_read_only, trace_busy, trace_unavailable, trace_corrupt, run_missing, run_conflict and run_incomplete. Existing safe PackError/EvidenceError codes propagate; unexpected errors become capture_unavailable. CLI argument errors use invalid_arguments; broken stdout uses output_unavailable.
+
+Capture failure does not change the business query result or write a Flow Record failure. The Skill continues ordinary query and reports the gap. The natural-language Project Context Pack can include synthesis or uncaptured evidence; associate a receipt only with the captured subset. This slice adds no Eval, RSI scores, task counts, services, retention policy, GC or production collection. Program tests and the controlled Codex Skill query are reported separately.
