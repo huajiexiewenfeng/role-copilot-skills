@@ -16,6 +16,23 @@ def _dependencies(record):
     return refs
 
 
+def _has_complete_intervention_declaration(coverage, window):
+    declarations = [item["record"] for item in coverage
+                    if item["record"]["payload"]["domain"] == "intervention"]
+    superseded = {record["supersedes"] for record in declarations
+                  if record["supersedes"] is not None}
+    # Explicit revisions affect the diagnostic; every raw declaration stays in the export.
+    applicable = [record["payload"] for record in declarations
+                  if record["record_id"] not in superseded
+                  and record["payload"]["window_start"] <= window["window_end"]
+                  and record["payload"]["window_end"] >= window["window_start"]]
+    if any(payload["completeness"] != "complete" for payload in applicable):
+        return False
+    return any(payload["window_start"] <= window["window_start"]
+               and payload["window_end"] >= window["window_end"]
+               for payload in applicable)
+
+
 def export_roster(store, *, roster_id, snapshot):
     identifier(roster_id)
     records, anchors = store._snapshot_view(snapshot)
@@ -52,7 +69,7 @@ def export_roster(store, *, roster_id, snapshot):
         exclusive = [item for item in associations if item["record"]["payload"]["association"] == "exclusive" and item["record"]["payload"]["task_refs"] == [task_ref]]
         gaps = []
         if not groups["outcome"]: gaps.append("outcome_unknown")
-        if not any(item["record"]["payload"]["domain"] == "intervention" and item["record"]["payload"]["completeness"] == "complete" for item in groups["coverage"]):
+        if not _has_complete_intervention_declaration(groups["coverage"], roster["record"]["payload"]):
             gaps.append("intervention_coverage_unknown")
         if any(item["record"]["payload"]["assertion"] == "success" and not item["record"]["payload"]["artifact_anchor_ids"] for item in groups["outcome"]):
             gaps.append("success_without_artifact")

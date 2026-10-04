@@ -91,9 +91,13 @@
 | source | done | 父需求当前源码及 Owner 对范围的确认 | 2026-10-04 |
 | design | done | 独立存储、有界文本锚点、真实 Run 关联、时间与序号双约束快照已冻结 | 2026-10-04 |
 | plan | done | 三工作包执行计划、七产品文件所有权；Owner 明确批准实现 | 2026-10-04 |
-| development | locally_verified | Seven owned product files implemented; three local commits, independent Manager review pending | 2026-10-04 |
-| testing | locally_verified | Context 172 tests: 171 pass, one original S0 skip; final affected snapshot/binding checks pass; evidence in worker-delivery.json | 2026-10-04 |
+| development | rework | Manager 复核 8185d2f，要求修复 coverage 导出缺口诊断；不是产品验收通过 | 2026-10-04 |
+| testing | partial | 原组合 172 项证据保留；Manager 独立 8 项通过，新增 4 项探针中 2 通过、2 暴露 P2 | 2026-10-04 |
 | archive | pending | 未实施验收 | 2026-10-04 |
+
+## Manager review 1
+
+2026-10-04：独立检查发现 P2：导出仅检查存在任意 complete 干预声明，不核对当前清单窗口或该声明已被 partial 显式修订，导致 intervention_coverage_unknown 被错误消除。要求原 Worker 在 C1 范围内修正并补定向回归；保留全部原声明、冻结快照及来源边界，不增加 Judge/指标。Manager 已核对九个交付、五十保护文件和四十原始日志摘要，另八项关键抽验通过。本结论覆盖 C1-06/09，尚未通过验收；详细证据为原 Manager 任务 S1-C1 的 manager-review-1.md 和 manager-review1-verification.json。
 
 ## Worker execution evidence: Task 1
 
@@ -106,3 +110,11 @@
 ## Worker execution evidence: Task 3 and handoff
 
 CLI 9 tests pass; complete Context 172 (171 pass, 1 original symlink skip), text/doc/scoped checks pass. Final affected snapshot checks 5 pass and valid foreign-checkout binding check 1 pass. Six-task declarations, real capture/link, immutable snapshots, safe broken-pipe behavior and source/three-library fingerprints verified. Product work locally verified; Flow remains active pending independent Manager review. Detailed C1-01 through C1-10 mapping and raw logs: `C:/Users/admin/Documents/New project 2/artifacts/pdc-team-01a06518/s1c1/worker-delivery.json`.
+
+## Worker 定向返修证据（2026-10-04，待 Manager 复审）
+
+- 针对 Manager review-1 的 P2，仅修复 `observation_export.py` 的干预观察缺口诊断：核对选定清单完整窗口，处理可见的显式 supersedes，并对窗口内仍存的 partial/unknown 保守保留缺口。全部 coverage 历史和来源标签保留，不按 latest 裁决，不新增指标。
+- C1-06：新增窗口、显式 partial/unknown 修订、修订链/分叉、无关系相反声明及跨域控制等 11 项。RED 11 项中 9 失败、2 控制通过；GREEN 11/11。Manager 原样 4 项探针 RED 2 失败、2 通过；GREEN 4/4。
+- C1-09：显式修订后，原 snapshot 重复导出保持原字节；当前 snapshot 保留全部历史并恢复 unknown。受影响 Observation/CLI 合计 49/49 通过（原 Observation 29、新回归 11、CLI 9）。
+- 实测为 Windows Python 3.12.14。原组合 172 项记录继续保留（171 通过、原 S0 symlink 跳过 1）；本次没有重跑完整 Context 或 Python 3.11/CI。原测试方法、旧文档全文及保护文件/历史证据的校验随返修交付保存。
+- 本地日志和提交凭据：`C:/Users/admin/Documents/New project 2/artifacts/pdc-team-01a06518/s1c1/worker-rework1-*.json` 及对应 stdout/stderr。保持 Manager 的 rework/partial 验收状态；第二次提交等待独立复审。

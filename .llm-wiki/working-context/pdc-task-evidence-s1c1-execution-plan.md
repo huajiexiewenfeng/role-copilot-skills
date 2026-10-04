@@ -278,3 +278,13 @@ Files: 新 pdc_observation_cli.py、test_context_observation_cli.py；追加 con
 - Snapshot clock now selected inside the same read transaction; relevant five existing snapshot/CLI tests passed afterward (worker-final-snapshot-check). Binding test strengthened for root, project, valid foreign-checkout Run and Observation checkout. The public Trace API rejects foreign-checkout reads as trace_corrupt, safely exposed as trace_unavailable; original attempt/refusal checks remain. worker-final-binding-green passed after replacing an initially corrupted-FK fixture with valid public API creation.
 - Text/doc checks exit 0; scoped diff and Python 3.11 syntax checks pass. Original documentation prefix 17559 bytes and all 50 protected fingerprints preserved. Exactly seven product and two C1 Wiki files belong to the combined three local commits.
 - Current direct human S1-C1 reporting grant verified in Worker reply 01a1067b-0ab8-7800-807e-98cf2ef9e93c; original S0 denial retained. Formal submit/notice receipts follow in the external evidence directory; Manager acceptance remains pending.
+
+## Worker rework-1 evidence（2026-10-04）
+
+- 同一 `pdc-s1c1-task-evidence-v0` 定向返修，承接 Manager review-1/rework-1；没有重新派发、新需求或业务 TaskAttempt。Manager 已交还该任务 observe/submit 的写权限，返修提交使用实时 state.version。
+- 根因：旧导出把任意 complete 当作当前清单的完整干预观察，未核对窗口或显式 supersedes。修复限定在既有 gap 诊断；全部原 coverage 记录继续导出，来源仍 caller_declared。
+- C1-06 定向回归 11 项 RED 9 失败/2 通过，GREEN 11/11；包含无交集和子窗口、完整窗口控制、显式 partial/unknown 修订、完整修订链、未关联相反声明、分叉、跨域/无交集 partial 控制以及更改窗口撤回原声明。Manager 原样探针 RED 2 失败/2 通过，GREEN 4/4。
+- C1-09 覆盖旧 snapshot 的两次逐字节重放，时钟回拨后追加修订仍受 high-water 约束；新 snapshot 保留完整声明历史。受影响 Observation/CLI 49/49 通过，含原 29 项、新 11 项和原 CLI 9 项。
+- 原组合 172 项证据及所有原始日志继续保留；本次限定运行相关用例和文档检查。运行环境 Windows Python 3.12.14；Python 3.11 仅作语法检查，CI/3.11 执行未验证。
+- 文档仅追加本次窗口和修订政策；旧全文保持原字节。C1 两页在 Manager 已有内容后追加返修事实，不改父 Flow、index/log 或验收结论。具体保护摘要和提交凭据保存于 `C:/Users/admin/Documents/New project 2/artifacts/pdc-team-01a06518/s1c1/worker-rework1-integrity.json`、`worker-rework1-commit.json`。
+- 第二次提交后由原 Manager 独立复审。当前 S1-C1 回报授权仍有效；通过既有 submission-notice 回传实际提交号、测试与本地证据路径。

@@ -251,3 +251,10 @@ anchor 正文不进入导出，availability 仅描述窗口保存的元数据。
 错误码包括 invalid_record、record_too_large、invalid_anchor、anchor_too_large、invalid_id、invalid_read_only、missing_reference、record_conflict、anchor_conflict、binding_conflict、invalid_state_dir、state_in_project、store_missing、store_busy、store_corrupt、store_unavailable、unsupported_schema、trace_unavailable、invalid_snapshot、export_too_large、invalid_arguments、output_unavailable；补充 read_only、input_too_large、observation_unavailable。
 
 C1 尚未实现 C2 配额/保留/清理、正式指标、Eval/Judge、Loop、自动重试和调度。不承诺对本机写权限攻击的抵抗、跨库原子性、网络盘或物理断电恢复。纯合成六任务 Fixture 验证材料和历史重现，不代表真实长期效果评估。
+
+### C1 复审修订：覆盖声明的适用窗口
+
+- `intervention_coverage_unknown` 针对选定 roster 的整个观察窗口。只有同任务、intervention 域的可见 complete 声明覆盖完整窗口，才具备消除该缺口的候选资格。无交集、仅覆盖子窗口或只接触端点的 complete 不够；不把多个子窗口拼成完整观察。
+- 先处理当前快照内显式 `supersedes`，再检查窗口。被明确修订的原声明不参与当前诊断，但所有原记录和关系继续原样导出；后继改变窗口仍撤回原整项声明。链式修订可以恢复 complete；分叉不按时间或序号择优。
+- 当前窗口内仍有未被修订的 partial/unknown 时保留缺口，即使同时存在 complete。不同域或不相交窗口的 partial/unknown 不影响本窗口。没有显式关系的较晚 complete 不覆盖相反声明。
+- 缺口消除仅表示存在适用的 caller_declared complete 材料；不认证完整观察，不产生零纠正、成功率或语义裁决。旧快照仍只使用原 cutoff/high-water 内的材料，后来追加的修订不改变其原导出字节。

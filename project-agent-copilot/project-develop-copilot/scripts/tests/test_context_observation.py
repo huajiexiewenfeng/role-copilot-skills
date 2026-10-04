@@ -528,5 +528,115 @@ class LinkSnapshotTest(unittest.TestCase):
         self.assertEqual(raw, self.export(snapshot))
 
 
+class CoverageWindowTest(unittest.TestCase):
+    setUp_store = StoreTest.setUp
+    START = "2026-10-01T00:00:00.000Z"
+    END = "2026-10-03T00:00:00.000Z"
+
+    def setUp(self):
+        self.setUp_store()
+        self.store.append_record(task())
+        self.store.append_record(roster(window_start=self.START, window_end=self.END))
+        self.store.put_anchor("anchor:coverage", anchor_metadata(kind="human_feedback"), b"Caller supplied observation basis")
+
+    def add_coverage(self, ref, *, supersedes=None, **changes):
+        value = coverage(ref, window_start=self.START, window_end=self.END,
+                         completeness="complete", basis_anchor_ids=["anchor:coverage"])
+        value["payload"].update(changes); value["supersedes"] = supersedes
+        return self.store.append_record(value)
+
+    def report(self, snapshot=None):
+        from pdc_context.observation_export import export_roster
+        return export_roster(self.store, roster_id="roster:r1", snapshot=snapshot or self.store.snapshot())
+
+    def row(self):
+        return json.loads(self.report())["tasks"][0]
+
+    def assert_unknown(self, row):
+        self.assertIn("intervention_coverage_unknown", row["gaps"])
+        self.assertEqual(row["interventions"], [])
+        self.assertNotIn("correction_count", row)
+
+    def test_same_or_enclosing_window_complete_remains_declaration(self):
+        first = self.add_coverage("coverage:full")
+        row = self.row()
+        self.assertNotIn("intervention_coverage_unknown", row["gaps"])
+        self.assertEqual(row["coverage"], [first])
+        self.assertEqual(row["coverage"][0]["source_origin"], "caller_declared")
+        self.assertNotIn("correction_count", row)
+        self.add_coverage("coverage:broad", window_start="2026-09-01T00:00:00.000Z", window_end="2026-11-01T00:00:00.000Z")
+        self.assertNotIn("intervention_coverage_unknown", self.row()["gaps"])
+
+    def test_nonintersecting_complete_windows_preserve_unknown(self):
+        for number, start, end in ((1,"2020-01-01T00:00:00.000Z","2020-01-02T00:00:00.000Z"),
+                                  (2,"2030-01-01T00:00:00.000Z","2030-01-02T00:00:00.000Z")):
+            self.add_coverage("coverage:outside" + str(number), window_start=start, window_end=end)
+            row = self.row(); self.assert_unknown(row); self.assertEqual(len(row["coverage"]), number)
+
+    def test_only_partial_window_complete_and_adjacent_windows_do_not_fill_gap(self):
+        middle = "2026-10-02T00:00:00.000Z"
+        first = self.add_coverage("coverage:left", window_end=middle)
+        self.assert_unknown(self.row())
+        second = self.add_coverage("coverage:right", window_start=middle)
+        row = self.row(); self.assert_unknown(row)
+        self.assertEqual(row["coverage"], [first, second])
+        self.add_coverage("coverage:touch", window_start=self.END, window_end=self.END)
+        self.assert_unknown(self.row())
+
+    def test_explicit_partial_revision_retains_history_and_old_snapshot_bytes(self):
+        first = self.add_coverage("coverage:full")
+        snapshot = self.store.snapshot(); original = self.report(snapshot)
+        self.assertNotIn("intervention_coverage_unknown", json.loads(original)["tasks"][0]["gaps"])
+        with patch("pdc_context.observation_store.utc_now", return_value="2000-01-01T00:00:00.000Z"):
+            revised = self.add_coverage("coverage:partial", supersedes="coverage:full", completeness="partial")
+        row = self.row(); self.assert_unknown(row); self.assertEqual(row["coverage"], [first, revised])
+        self.assertEqual(self.report(snapshot), original)
+        self.assertEqual(self.report(snapshot), original)
+
+    def test_explicit_unknown_revision_preserves_unknown(self):
+        first = self.add_coverage("coverage:full")
+        revised = self.add_coverage("coverage:unknown", supersedes="coverage:full", completeness="unknown")
+        row = self.row(); self.assert_unknown(row); self.assertEqual(row["coverage"], [first, revised])
+
+    def test_explicit_chain_can_restore_complete_without_removing_history(self):
+        first = self.add_coverage("coverage:full")
+        second = self.add_coverage("coverage:partial", supersedes="coverage:full", completeness="partial")
+        self.assert_unknown(self.row())
+        third = self.add_coverage("coverage:review", supersedes="coverage:partial")
+        row = self.row()
+        self.assertNotIn("intervention_coverage_unknown", row["gaps"])
+        self.assertEqual(row["coverage"], [first, second, third])
+        self.assertTrue(all(item["source_origin"] == "caller_declared" for item in row["coverage"]))
+
+    def test_unlinked_partial_is_not_overruled_by_later_complete(self):
+        self.add_coverage("coverage:partial", completeness="partial")
+        self.add_coverage("coverage:latest-full")
+        self.assert_unknown(self.row())
+
+    def test_unlinked_unknown_overlapping_window_blocks_complete(self):
+        self.add_coverage("coverage:full")
+        self.add_coverage("coverage:unknown", completeness="unknown", window_start="2026-10-02T00:00:00.000Z")
+        self.assert_unknown(self.row())
+
+    def test_explicit_fork_does_not_choose_latest_complete_branch(self):
+        self.add_coverage("coverage:original")
+        self.add_coverage("coverage:partial-branch", supersedes="coverage:original", completeness="partial")
+        self.add_coverage("coverage:complete-branch", supersedes="coverage:original")
+        row = self.row(); self.assert_unknown(row); self.assertEqual(len(row["coverage"]), 3)
+
+    def test_unrelated_window_or_domain_partial_does_not_block_complete(self):
+        self.add_coverage("coverage:full")
+        self.add_coverage("coverage:old-partial", completeness="partial", window_start="2020-01-01T00:00:00.000Z", window_end="2020-01-02T00:00:00.000Z")
+        self.add_coverage("coverage:capture", domain="capture", completeness="partial")
+        row = self.row(); self.assertEqual(len(row["coverage"]), 3)
+        self.assertNotIn("intervention_coverage_unknown", row["gaps"])
+
+    def test_revision_to_other_window_retracts_prior_whole_claim(self):
+        self.add_coverage("coverage:full")
+        self.add_coverage("coverage:revised-window", supersedes="coverage:full", completeness="partial",
+                          window_start="2020-01-01T00:00:00.000Z", window_end="2020-01-02T00:00:00.000Z")
+        row = self.row(); self.assert_unknown(row); self.assertEqual(len(row["coverage"]), 2)
+
+
 if __name__ == "__main__":
     unittest.main()
