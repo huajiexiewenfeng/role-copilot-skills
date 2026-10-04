@@ -98,3 +98,7 @@
 ## Worker execution evidence: Task 1
 
 2026-10-04: record/anchor/store implemented; 16 focused tests passed on Windows Python 3.12.14 after recorded RED. Task 2/3 and independent Manager acceptance remain pending. Evidence directory: `C:/Users/admin/Documents/New project 2/artifacts/pdc-team-01a06518/s1c1/`.
+
+## Worker execution evidence: Task 2
+
+2026-10-04: Run associations and snapshot/export implemented; 28 focused tests passed, including the six-task fixture and real export budgets. Material roster changes require retained basis. Task 3 and Manager acceptance remain pending.

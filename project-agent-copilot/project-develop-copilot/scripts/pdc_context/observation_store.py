@@ -7,8 +7,12 @@ import uuid
 from contextlib import contextmanager
 from pathlib import Path
 
-from .observation import (ANCHOR_SCHEMA, ObservationError, canonical_json, digest, exact,
-    identifier, parse_json, require, timestamp, utc_now, validate_anchor, validate_record)
+from .observation import (ANCHOR_SCHEMA, COMMON, MAX_RECORD_BYTES, RECORD_SCHEMA, SNAPSHOT_SCHEMA,
+    ObservationError, canonical_json, digest, exact, identifier, parse_json, require,
+    timestamp, utc_now, validate_anchor, validate_link, validate_record)
+from .records import EvidenceError
+from .store import EvidenceStore
+from .trace import TraceError, TraceStore, validate_request
 
 APPLICATION_ID = 0x50444333
 DATABASE_NAME = "observation.sqlite3"
@@ -163,8 +167,8 @@ class ObservationStore:
             if isinstance(error, ObservationError) and error.code == "store_corrupt": raise
             raise ObservationError("store_corrupt") from error
         require(config["observation_dir"] == str(self._path) and (self._config is None or config == self._config), "store_corrupt")
-        count, maximum = connection.execute("SELECT count(*),coalesce(max(seq),0) FROM entries").fetchone()
-        require(count == maximum, "store_corrupt")
+        count, minimum, maximum = connection.execute("SELECT count(*),coalesce(min(seq),0),coalesce(max(seq),0) FROM entries").fetchone()
+        require(count == maximum and minimum == (1 if count else 0), "store_corrupt")
         sequence = connection.execute("SELECT seq FROM sqlite_sequence WHERE name='entries'").fetchall()
         require(sequence == ([] if maximum == 0 else [(maximum,)]), "store_corrupt")
         require(connection.execute("SELECT count(*) FROM records").fetchone()[0] +
@@ -215,6 +219,25 @@ class ObservationStore:
         return anchor
 
     def _validate_stored_record(self, record, input_value):
+        exact(record, COMMON, "store_corrupt")
+        if record.get("kind") == "run_association":
+            request = validate_link(input_value)
+            exact(record, COMMON)
+            payload = record["payload"]
+            exact(payload, {"run_id", "roster_id", "association", "task_refs", "task_attempt_ref", "annotation_origin", "run_snapshot", "run_snapshot_sha256", "body_availability"})
+            expected = {"schema_version": RECORD_SCHEMA, "record_id": request["record_id"], "kind": "run_association",
+                        "event_time": request["event_time"], "source": request["source"], "supersedes": request["supersedes"], "payload": payload}
+            require(record == expected and all(payload[k] == request[k] for k in ("run_id", "roster_id", "association", "task_refs", "task_attempt_ref")), "store_corrupt")
+            require(payload["annotation_origin"] == "caller_declared" and payload["body_availability"] in ("available", "unavailable", "not_stored"), "store_corrupt")
+            snapshot = payload["run_snapshot"]
+            require(type(snapshot) is dict and snapshot.get("run_id") == request["run_id"] and digest(snapshot) == payload["run_snapshot_sha256"], "store_corrupt")
+            try:
+                run_request = validate_request(snapshot["request"])
+            except (TraceError, KeyError) as error: raise ObservationError("store_corrupt") from error
+            require((run_request["project_id"], run_request["checkout_ref"], run_request["project_root"]) ==
+                    (self._config["project_id"], self._config["checkout_ref"], self._config["project_root"]), "store_corrupt")
+            require(len(canonical_json(record)) <= MAX_RECORD_BYTES, "store_corrupt")
+            return
         require(validate_record(record) == input_value, "store_corrupt")
 
     def _reference(self, item_id, kind):
@@ -250,6 +273,9 @@ class ObservationStore:
                 latest = max(prior, key=lambda r: r["payload"]["revision"])
                 self._reference(latest["record_id"], "roster")
                 require(payload["previous_roster_id"] == latest["record_id"] and payload["revision"] == latest["payload"]["revision"] + 1, "record_conflict")
+                material = {k:v for k,v in payload.items() if k not in ("revision", "previous_roster_id")}
+                prior_material = {k:v for k,v in latest["payload"].items() if k not in ("revision", "previous_roster_id")}
+                require(material == prior_material or any(entry["reason_anchor_ids"] for entry in payload["entries"]), "record_conflict")
         else:
             definition = self._reference(payload["task_ref"], "task")["record"]["payload"]
             if "goal_version" in payload: require(payload["goal_version"] == definition["goal_version"], "record_conflict")
@@ -321,6 +347,90 @@ class ObservationStore:
             result = self._entry(record_id)
             require(result is not None and "record" in result, "missing_reference")
             return result
+
+    def link_run(self, request):
+        request = validate_link(request)
+        with self._transaction(write=True):
+            previous = self._replay(request["record_id"], request, "record")
+            if previous is not None: return previous
+            roster = self._reference(request["roster_id"], "roster")["record"]["payload"]
+            tasks = {entry["task_ref"] for entry in roster["entries"]}
+            require(set(request["task_refs"]) <= tasks, "record_conflict")
+            config = self._config
+            try:
+                with TraceStore.open(config["trace_dir"], evidence_state_dir=config["evidence_state_dir"],
+                                     project_id=config["project_id"], checkout_ref=config["checkout_ref"], read_only=True) as trace:
+                    require(trace.binding.project_root == config["project_root"], "binding_conflict")
+                    run = trace.get_run(request["run_id"])
+                    actual = run.as_dict()
+            except TraceError as error:
+                raise ObservationError("binding_conflict" if error.code == "binding_conflict" else "trace_unavailable") from error
+            run_request = actual["request"]
+            require((run_request["project_id"], run_request["checkout_ref"], run_request["project_root"]) ==
+                    (config["project_id"], config["checkout_ref"], config["project_root"]), "binding_conflict")
+            if request["association"] == "exclusive":
+                task_ref = request["task_refs"][0]
+                require(task_ref == run_request["task_ref"], "record_conflict")
+                task = self._reference(task_ref, "task")["record"]["payload"]
+                if run_request["task_attempt_ref"] is not None:
+                    require(request["task_attempt_ref"] == run_request["task_attempt_ref"], "record_conflict")
+                if request["task_attempt_ref"] is not None:
+                    attempt = self._reference(request["task_attempt_ref"], "attempt")["record"]["payload"]
+                    require((attempt["task_ref"], attempt["goal_version"]) == (task_ref, task["goal_version"]), "record_conflict")
+            elif request["association"] == "shared" and run_request["task_ref"] in tasks:
+                require(run_request["task_ref"] in request["task_refs"], "record_conflict")
+            if request["supersedes"] is not None:
+                old = self._reference(request["supersedes"], "run_association")["record"]["payload"]
+                require(old["run_id"] == request["run_id"], "record_conflict")
+            body_availability = "not_stored"
+            if run.evidence_ref is not None:
+                try:
+                    with EvidenceStore.open(config["evidence_state_dir"], project_id=config["project_id"], checkout_ref=config["checkout_ref"]) as evidence:
+                        evidence.read_context_pack(run.evidence_ref)
+                    body_availability = "available"
+                except EvidenceError:
+                    body_availability = "unavailable"
+            record = {"schema_version": RECORD_SCHEMA, "record_id": request["record_id"], "kind": "run_association",
+                "event_time": request["event_time"], "source": request["source"], "supersedes": request["supersedes"],
+                "payload": {k: request[k] for k in ("run_id", "roster_id", "association", "task_refs", "task_attempt_ref")}}
+            record["payload"].update({"annotation_origin": "caller_declared", "run_snapshot": actual,
+                "run_snapshot_sha256": digest(actual), "body_availability": body_availability})
+            require(len(canonical_json(record)) <= MAX_RECORD_BYTES, "record_too_large")
+            self._insert(record["record_id"], "record", request, record)
+            self._connection.execute("INSERT INTO records VALUES(?,?)", (record["record_id"], canonical_json(record).decode("utf-8")))
+            return self._entry(record["record_id"])
+
+    def snapshot(self, *, data_cutoff=None):
+        now = utc_now()
+        cutoff = now if data_cutoff is None else data_cutoff
+        timestamp(cutoff, code="invalid_snapshot")
+        require(cutoff <= now, "invalid_snapshot")
+        with self._transaction():
+            high = self._connection.execute("SELECT coalesce(max(seq),0) FROM entries").fetchone()[0]
+            frame = {"schema_version": SNAPSHOT_SCHEMA, "store_id": self._config["store_id"],
+                "project_id": self._config["project_id"], "checkout_ref": self._config["checkout_ref"],
+                "data_cutoff": cutoff, "high_water_seq": high}
+            return {**frame, "snapshot_sha256": digest(frame)}
+
+    def _validate_snapshot(self, snapshot):
+        exact(snapshot, {"schema_version", "store_id", "project_id", "checkout_ref", "data_cutoff", "high_water_seq", "snapshot_sha256"}, "invalid_snapshot")
+        require((snapshot["schema_version"], snapshot["store_id"], snapshot["project_id"], snapshot["checkout_ref"]) ==
+                (SNAPSHOT_SCHEMA, self._config["store_id"], self._config["project_id"], self._config["checkout_ref"]), "invalid_snapshot")
+        timestamp(snapshot["data_cutoff"], code="invalid_snapshot")
+        high = snapshot["high_water_seq"]
+        require(type(high) is int and high >= 0 and digest({k:v for k,v in snapshot.items() if k != "snapshot_sha256"}) == snapshot["snapshot_sha256"], "invalid_snapshot")
+        require(high <= self._connection.execute("SELECT coalesce(max(seq),0) FROM entries").fetchone()[0], "invalid_snapshot")
+
+    def _snapshot_view(self, snapshot):
+        with self._transaction():
+            self._validate_snapshot(snapshot)
+            ids = self._connection.execute("SELECT item_id FROM entries WHERE seq<=? AND recorded_at<=? ORDER BY seq",
+                (snapshot["high_water_seq"], snapshot["data_cutoff"])).fetchall()
+            items = tuple(self._entry(row[0]) for row in ids)
+            return tuple(item for item in items if "record" in item), tuple(item for item in items if "metadata" in item)
+
+    def read_snapshot_records(self, snapshot):
+        return self._snapshot_view(snapshot)[0]
 
     def close(self):
         if self._connection is not None:

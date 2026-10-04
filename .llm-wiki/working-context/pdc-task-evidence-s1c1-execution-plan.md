@@ -212,9 +212,9 @@ class ObservationContractTest(unittest.TestCase):
 
 Files: observation_store.py、新 observation_export.py、test_context_observation.py。
 
-- [ ] 先写 RED：通用 append 伪造 run_association 被拒绝；真实 S1-B Run 独占关联匹配，错项目/尝试拒绝；shared/unknown 不冒充独占。保留原有测试断言。
-- [ ] 使用现有公开 EvidenceStore.create、TraceStore.create、capture_query 构造真实合成 Run，不通过手填 as_dict 冒充采集。首次 link 返回保存的程序快照；随后 source 删除、Trace 缺失时原 ID 重发仍读旧记录，新 ID 必须实际核验。
-- [ ] 新增快照时间/序号 RED。下面测试在同一 store 中先追加 task:t1、取得快照，再追加有更早 event_time 的 task:t2；即使测试将写入时钟回拨，新 seq 仍不能进入旧快照。
+- [x] 先写 RED：通用 append 伪造 run_association 被拒绝；真实 S1-B Run 独占关联匹配，错项目/尝试拒绝；shared/unknown 不冒充独占。保留原有测试断言。
+- [x] 使用现有公开 EvidenceStore.create、TraceStore.create、capture_query 构造真实合成 Run，不通过手填 as_dict 冒充采集。首次 link 返回保存的程序快照；随后 source 删除、Trace 缺失时原 ID 重发仍读旧记录，新 ID 必须实际核验。
+- [x] 新增快照时间/序号 RED。下面测试在同一 store 中先追加 task:t1、取得快照，再追加有更早 event_time 的 task:t2；即使测试将写入时钟回拨，新 seq 仍不能进入旧快照。
 
 ```python
 before = store.snapshot()
@@ -227,10 +227,10 @@ self.assertEqual(store.read_snapshot_records(before), first_view)
 self.assertGreater(store.snapshot()["high_water_seq"], before["high_water_seq"])
 ```
 
-- [ ] 实现 2.4 的 link 和 2.5 的快照/导出；将新 outcome 与旧 outcome 同时返回，不按 latest 判成功；resolves 只记录声明关系而非独立评审。
-- [ ] 按[六任务 Fixture](pdc-observation-foundation-s1c-acceptance-plan.md)构造清单及有来源预置标注，断言 6 个任务全部存在、T1 单计、T2 未采集仍存在、T3 的自报成功不转换成 verified_success、T4/T5/T6 分类保留；输出没有任何 RSI/召回/成功率字段。
-- [ ] 覆盖锚点/依赖超出快照、无效 high_water_seq、错 store_id、导出超限、历史源变化、迟到记录、回拨、当前证据损坏不会悄悄替换旧版本。重复运行同快照输出 SHA-256 相同。
-- [ ] 运行上述同一 unittest 命令，检查 Task 1 与新增负向全部通过后，精确提交 `feat(pdc): link trace runs and export frozen task evidence`。
+- [x] 实现 2.4 的 link 和 2.5 的快照/导出；将新 outcome 与旧 outcome 同时返回，不按 latest 判成功；resolves 只记录声明关系而非独立评审。
+- [x] 按[六任务 Fixture](pdc-observation-foundation-s1c-acceptance-plan.md)构造清单及有来源预置标注，断言 6 个任务全部存在、T1 单计、T2 未采集仍存在、T3 的自报成功不转换成 verified_success、T4/T5/T6 分类保留；输出没有任何 RSI/召回/成功率字段。
+- [x] 覆盖锚点/依赖超出快照、无效 high_water_seq、错 store_id、导出超限、历史源变化、迟到记录、回拨、当前证据损坏不会悄悄替换旧版本。重复运行同快照输出 SHA-256 相同。
+- [x] 运行上述同一 unittest 命令，检查 Task 1 与新增负向全部通过后，精确提交 `feat(pdc): link trace runs and export frozen task evidence`。
 
 ## 5. Task 3：薄 CLI、说明与端到端交付
 
@@ -261,3 +261,10 @@ Files: 新 pdc_observation_cli.py、test_context_observation_cli.py；追加 con
 - Initial missing-module RED: worker-task1-red, exit 1. Unknown structure RED: worker-task1-structure-red, 16 tests, one failing assertion. Final GREEN: worker-task1-green, 16/16 passed, Windows Python 3.12.14.
 - Real two-process handshake, unified IDs/sequence, lock timeout, mid-transaction rollback, declared sources, strict JSON, root isolation, metadata/body corruption, no Trace requirement verified. Logs: `C:/Users/admin/Documents/New project 2/artifacts/pdc-team-01a06518/s1c1/`.
 - Only Task 1 product files and the two owned C1 Wiki pages enter this local commit. Manager acceptance pending.
+
+## Worker Task 2 evidence (2026-10-04)
+
+- RED worker-task2-red: 25 tests, 9 new missing-method/module errors. Canonical Run comparison correction: tuple/list serialization normalized by comparing full canonical bytes plus SHA; no field/semantic assertion removed.
+- Added actual 8 MiB and 1024-item budget rejection, shared-primary-task, missing Run, empty-frame cases. Material roster revision needs retained anchor basis: worker-task2-roster-red fails as expected.
+- Final worker-task2-final-green: 28/28 pass. Full real capture, immutable replay after Trace removal, binding/attempt conflict, original-null attribution, incomplete/complete versions, stored-body availability, cutoff/high-water, rollback, anchor damage, opposing/resolves and six-task material verified.
+- Source changes and current body damage do not alter previous report bytes. No semantic verdict/rate produced. Local commit and independent Manager acceptance are separate.

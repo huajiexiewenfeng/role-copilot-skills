@@ -163,6 +163,15 @@ class StoreTest(unittest.TestCase):
         self.assert_code("record_conflict", self.store.append_record, outcome("outcome:bad", "task:t2", task_attempt_ref="attempt:a1"))
         self.store.append_record(coverage()); self.store.append_record(intervention())
 
+    def test_material_roster_revision_keeps_basis(self):
+        self.store.append_record(task()); self.store.append_record(task("task:t2")); self.store.append_record(roster())
+        revision = roster(("task:t1","task:t2"), record_id="roster:r2", revision=2, previous_roster_id="roster:r1")
+        self.assert_code("record_conflict", self.store.append_record, revision)
+        self.store.put_anchor("anchor:revision", anchor_metadata(), b"declared revision basis")
+        revision["payload"]["entries"][1]["reason_anchor_ids"] = ["anchor:revision"]
+        self.store.append_record(revision)
+        self.assertEqual(len(self.store.get_record("roster:r1")["record"]["payload"]["entries"]), 1)
+
     def test_anchor_bytes_reference_only_and_unified_ids(self):
         body = "original\r\n\u4e2d\u6587".encode("utf-8"); digest = hashlib.sha256(body).hexdigest()
         meta = anchor_metadata(declared_sha256=digest)
@@ -287,6 +296,205 @@ with ObservationStore.open(base/'obs',project_id='project:p',checkout_ref='check
                 raise RuntimeError("caller failure")
         self.store.close(); self.store.close()
         self.assert_code("store_unavailable", self.store.get_record, "task:t1")
+
+
+def link_request(run_id="run:r1", record_id="association:l1", **changes):
+    return {"record_id": record_id, "run_id": run_id, "roster_id": "roster:r1",
+        "association": "exclusive", "task_refs": ["task:t1"], "task_attempt_ref": None,
+        "source": dict(SOURCE), "event_time": None, "supersedes": None, **changes}
+
+
+class LinkSnapshotTest(unittest.TestCase):
+    setUp = StoreTest.setUp
+    assert_code = StoreTest.assert_code
+
+    def create_capture(self, run_id="run:r1", task_ref="task:t1", attempt_ref=None):
+        from pdc_context.store import EvidenceStore
+        from pdc_context.trace import TraceStore
+        from pdc_context.capture import capture_query
+        with EvidenceStore.create(self.evidence, project_id="project:p", checkout_ref="checkout:c", project_root=self.root): pass
+        with TraceStore.create(self.trace, evidence_state_dir=self.evidence, project_id="project:p", checkout_ref="checkout:c"): pass
+        source = self.root / "source.md"
+        source.write_bytes(b"synthetic bounded source\n")
+        request = {"schema_version": "pdc.query-capture-request.v0", "run_id": run_id, "project_id": "project:p",
+            "checkout_ref": "checkout:c", "project_root": str(self.root), "task_ref": task_ref,
+            "task_attempt_ref": attempt_ref, "selections": [{"source_path": "source.md", "start_line": 1,
+            "end_line": 1, "expected_sha256": hashlib.sha256(source.read_bytes()).hexdigest()}]}
+        return capture_query(request, evidence_state_dir=self.evidence, trace_dir=self.trace)
+
+    def export(self, snapshot=None):
+        from pdc_context.observation_export import export_roster
+        return export_roster(self.store, roster_id="roster:r1", snapshot=snapshot or self.store.snapshot())
+
+    def prepare(self):
+        self.store.append_record(task()); self.store.append_record(task("task:t2"))
+        self.store.append_record(roster(("task:t1", "task:t2")))
+
+    def test_real_run_snapshot_and_replay_without_current_trace(self):
+        self.prepare(); captured = self.create_capture()
+        first = self.store.link_run(link_request())
+        from pdc_context.observation import canonical_json
+        self.assertEqual(canonical_json(first["record"]["payload"]["run_snapshot"]), canonical_json(captured.run.as_dict()))
+        self.assertEqual(first["record"]["payload"]["run_snapshot_sha256"], hashlib.sha256(canonical_json(captured.run.as_dict())).hexdigest())
+        self.assertEqual(first["record"]["payload"]["body_availability"], "available")
+        frozen = self.store.snapshot(); report = self.export(frozen)
+        (self.root / "source.md").unlink()
+        (self.trace / "trace.sqlite3").rename(self.trace / "historical.sqlite3")
+        self.assertEqual(first, self.store.link_run(link_request()))
+        self.assertEqual(report, self.export(frozen))
+        self.assert_code("trace_unavailable", self.store.link_run, link_request(record_id="association:new"))
+        self.assert_code("record_conflict", self.store.link_run, link_request(association="unknown", task_refs=[]))
+
+    def test_association_attribution_attempt_and_binding(self):
+        self.prepare(); self.store.append_record(attempt()); self.store.append_record(attempt("attempt:b", "task:t2"))
+        self.create_capture(attempt_ref="attempt:a1")
+        self.assert_code("record_conflict", self.store.link_run, link_request(task_refs=["task:t2"]))
+        self.assert_code("record_conflict", self.store.link_run, link_request())
+        self.assert_code("record_conflict", self.store.link_run, link_request(task_attempt_ref="attempt:b"))
+        self.store.link_run(link_request(task_attempt_ref="attempt:a1"))
+        self.create_capture("run:null")
+        added = self.store.link_run(link_request("run:null", "association:null", task_attempt_ref="attempt:a1"))
+        self.assertIsNone(added["record"]["payload"]["run_snapshot"]["request"]["task_attempt_ref"])
+        self.assertEqual(added["record"]["payload"]["annotation_origin"], "caller_declared")
+        db = sqlite3.connect(self.trace / "trace.sqlite3"); self.addCleanup(db.close)
+        db.execute("UPDATE checkouts SET project_root=?", (str(self.base),)); db.commit()
+        self.assert_code("binding_conflict", self.store.link_run, link_request("run:null", "association:bad"))
+
+    def test_shared_unknown_and_generic_forgery(self):
+        self.prepare(); self.create_capture()
+        self.store.link_run(link_request(record_id="association:shared", association="shared", task_refs=["task:t1", "task:t2"]))
+        self.store.link_run(link_request(record_id="association:unknown", association="unknown", task_refs=[]))
+        self.assert_code("invalid_record", self.store.append_record, record("run_association", "forged:a", {}))
+        self.assert_code("invalid_record", self.store.link_run, {**link_request(), "run_snapshot": {"status": "pack_stored"}})
+        report = json.loads(self.export())
+        self.assertEqual(len(report["runs"]), 1); self.assertEqual(len(report["tasks"]), 2)
+        self.assertEqual(len(report["shared_associations"]), 1); self.assertEqual(len(report["unknown_associations"]), 1)
+        self.assertTrue(all(not row["exclusive_associations"] for row in report["tasks"]))
+
+    def test_incomplete_and_body_missing_remain_separate(self):
+        from pdc_context.trace import TraceStore, evidence_id_for
+        from pdc_context.store import EvidenceStore
+        self.prepare(); captured = self.create_capture()
+        with TraceStore.open(self.trace, evidence_state_dir=self.evidence, project_id="project:p", checkout_ref="checkout:c", read_only=False) as trace:
+            request = {**captured.run.request, "run_id": "run:incomplete"}; trace.begin_run(request)
+            first = self.store.link_run(link_request("run:incomplete", "association:incomplete"))
+            self.assertEqual(first["record"]["payload"]["run_snapshot"]["status"], "incomplete")
+            with EvidenceStore.open(self.evidence, project_id="project:p", checkout_ref="checkout:c", read_only=False) as evidence:
+                ref = evidence.put_context_pack(evidence_id_for("run:incomplete"), captured.pack_bytes)
+            trace.finish_run("run:incomplete", evidence_ref=ref)
+        self.assertEqual(first, self.store.link_run(link_request("run:incomplete", "association:incomplete")))
+        second = self.store.link_run(link_request("run:incomplete", "association:completed", supersedes="association:incomplete"))
+        self.assertEqual(second["record"]["payload"]["run_snapshot"]["status"], "pack_stored")
+        for body in (self.evidence / "bodies").iterdir(): body.write_bytes(b"corrupt")
+        missing = self.store.link_run(link_request(record_id="association:missing"))
+        self.assertEqual(missing["record"]["payload"]["body_availability"], "unavailable")
+        self.assertEqual(missing["record"]["payload"]["run_snapshot"]["status"], "pack_stored")
+
+    def test_snapshot_high_water_cutoff_and_clock_rollback(self):
+        self.store.append_record(task()); self.store.append_record(roster())
+        before = self.store.snapshot(); first = self.store.read_snapshot_records(before); report = self.export(before)
+        with patch("pdc_context.observation_store.utc_now", return_value="2020-01-01T00:00:00.000Z"):
+            late = task("task:late"); late["event_time"] = "2010-01-01T00:00:00.000Z"
+            self.store.append_record(late); self.store.put_anchor("anchor:late", anchor_metadata(), b"late")
+            self.store.append_record(outcome())
+        self.assertEqual(self.store.read_snapshot_records(before), first)
+        self.assertEqual(self.export(before), report)
+        self.assertEqual(self.store.snapshot()["high_water_seq"], before["high_water_seq"] + 3)
+        self.assertNotEqual(self.export(), report)
+
+    def test_snapshot_tamper_and_invisible_dependencies(self):
+        from pdc_context.observation import digest
+        with patch("pdc_context.observation_store.utc_now", return_value="2022-01-01T00:00:00.000Z"):
+            self.store.put_anchor("anchor:future", anchor_metadata(), b"later recorded")
+        with patch("pdc_context.observation_store.utc_now", return_value="2020-01-01T00:00:00.000Z"):
+            self.store.append_record(task(basis_anchor_ids=["anchor:future"])); self.store.append_record(roster())
+        before = self.store.snapshot(data_cutoff="2021-01-01T00:00:00.000Z")
+        self.assert_code("missing_reference", self.export, before)
+        for changes in ({"high_water_seq": True}, {"high_water_seq": 99}, {"store_id": "another"}, {"project_id": "other:p"}):
+            forged = {**before, **changes}; forged["snapshot_sha256"] = digest({k:v for k,v in forged.items() if k != "snapshot_sha256"})
+            self.assert_code("invalid_snapshot", self.store.read_snapshot_records, forged)
+        self.assert_code("invalid_snapshot", self.store.snapshot, data_cutoff="9999-01-01T00:00:00.000Z")
+        self.assert_code("invalid_snapshot", self.store.read_snapshot_records, {**before, "snapshot_sha256": "0" * 64})
+
+    def test_anchor_body_damage_does_not_rewrite_old_export(self):
+        self.store.put_anchor("anchor:a", anchor_metadata(), b"original")
+        self.store.append_record(task(basis_anchor_ids=["anchor:a"])); self.store.append_record(roster())
+        snap = self.store.snapshot(); before = self.export(snap)
+        db = sqlite3.connect(self.obs / "observation.sqlite3"); self.addCleanup(db.close)
+        db.execute("UPDATE anchors SET body=? WHERE item_id=?", (b"damaged", "anchor:a")); db.commit()
+        self.assert_code("store_corrupt", self.store.read_anchor, "anchor:a")
+        self.assertEqual(self.export(snap), before)
+
+    def test_export_record_budget_and_output_bytes(self):
+        self.store.append_record(task()); self.store.append_record(roster())
+        for index in range(1023): self.store.append_record(intervention("intervention:" + str(index)))
+        self.assert_code("export_too_large", self.export)
+
+    def test_actual_eight_mib_export_budget(self):
+        refs = ["anchor:" + str(i) + ":" + "x" * 112 for i in range(64)]
+        for ref in refs: self.store.put_anchor(ref, anchor_metadata(), None)
+        self.store.append_record(task()); self.store.append_record(roster())
+        for number in range(500):
+            self.store.append_record(outcome("outcome:large" + str(number), artifact_anchor_ids=refs, basis_anchor_ids=refs))
+        self.assert_code("export_too_large", self.export)
+
+    def test_shared_primary_task_missing_run_and_empty_store_snapshot(self):
+        empty = self.store.snapshot(); self.assertEqual(empty["high_water_seq"], 0)
+        self.assertEqual(self.store.read_snapshot_records(empty), ())
+        self.prepare(); self.store.append_record(task("task:t3"))
+        self.store.put_anchor("anchor:revision", anchor_metadata(), b"added task basis")
+        revision = roster(("task:t1","task:t2","task:t3"), record_id="roster:r2", revision=2, previous_roster_id="roster:r1")
+        revision["payload"]["entries"][2]["reason_anchor_ids"] = ["anchor:revision"]
+        self.store.append_record(revision)
+        self.create_capture()
+        self.assert_code("record_conflict", self.store.link_run, link_request(roster_id="roster:r2", association="shared", task_refs=["task:t2","task:t3"]))
+        self.assert_code("trace_unavailable", self.store.link_run, link_request(run_id="run:missing"))
+        self.assertEqual(self.store.read_snapshot_records(empty), ())
+
+    def test_six_tasks_all_preserved_without_semantic_verdicts(self):
+        for name, kind, body in (("basis", "goal", b"prior rule"), ("artifact1", "artifact", b"declared validation: pass"),
+                                 ("artifact2", "artifact", b"declared validation: fail"), ("observe", "human_feedback", b"complete observation")):
+            self.store.put_anchor("anchor:" + name, anchor_metadata(kind=kind, source={"kind":"human_confirmed","ref":"fixture:review"}), body)
+        tasks = ["task:t" + str(i) for i in range(1, 7)]
+        for ref in tasks: self.store.append_record(task(ref, applicability="not_applicable" if ref == "task:t6" else "applicable"))
+        entries = [{"task_ref": ref, "inclusion": "cancelled" if ref == "task:t5" else "not_applicable" if ref == "task:t6" else "included",
+                    "reason_anchor_ids": ["anchor:basis"]} for ref in tasks]
+        self.store.append_record(roster(tuple(tasks), entries=entries))
+        self.store.append_record(attempt()); self.store.append_record(attempt("attempt:a2", retry_of_attempt_ref="attempt:a1"))
+        for number, attempt_ref in ((1,"attempt:a1"),(2,"attempt:a1"),(3,"attempt:a2")):
+            self.create_capture("run:t1-" + str(number), attempt_ref=attempt_ref)
+            request = link_request("run:t1-" + str(number), "association:t1-" + str(number), task_attempt_ref=attempt_ref)
+            self.assertEqual(self.store.link_run(request), self.store.link_run(request))
+        self.create_capture("run:t3", "task:t3"); self.store.link_run(link_request("run:t3", "association:t3", task_refs=["task:t3"]))
+        self.create_capture("run:t5", "task:t5"); self.store.link_run(link_request("run:t5", "association:t5", task_refs=["task:t5"]))
+        self.create_capture("run:shared"); self.store.link_run(link_request("run:shared", "association:shared", association="shared", task_refs=["task:t1","task:t2"]))
+        self.create_capture("run:unknown"); self.store.link_run(link_request("run:unknown", "association:unknown", association="unknown", task_refs=[]))
+        self.store.append_record(outcome(artifact_anchor_ids=["anchor:artifact1"], basis_anchor_ids=["anchor:observe"]))
+        self.store.append_record(outcome("outcome:t2", "task:t2", assertion="failure", artifact_anchor_ids=["anchor:artifact2"], basis_anchor_ids=["anchor:observe"]))
+        self.store.append_record(outcome("outcome:t3", "task:t3"))
+        self.store.append_record(outcome("outcome:t4", "task:t4", assertion="unknown", maturity="not_due"))
+        self.store.append_record(intervention()); self.store.append_record(intervention("intervention:t2", "task:t2", category="project_correction"))
+        for ref in tasks[:2]: self.store.append_record(coverage("coverage:"+ref, ref, completeness="complete", basis_anchor_ids=["anchor:observe"]))
+        self.store.append_record(coverage("coverage:disabled", "task:t2", domain="capture", completeness="complete", basis_anchor_ids=["anchor:observe"]))
+        snapshot = self.store.snapshot(); raw = self.export(snapshot); result = json.loads(raw)
+        self.assertEqual(raw, self.export(snapshot)); self.assertTrue(raw.endswith(b'\n'))
+        rows = {row["task"]["record"]["record_id"]: row for row in result["tasks"]}
+        self.assertEqual(list(rows), tasks); self.assertEqual(len(rows["task:t1"]["attempts"]), 2)
+        self.assertEqual(len(rows["task:t1"]["exclusive_associations"]), 3)
+        self.assertFalse(rows["task:t2"]["exclusive_associations"])
+        self.assertIn("success_without_artifact", rows["task:t3"]["gaps"])
+        self.assertIn("intervention_coverage_unknown", rows["task:t3"]["gaps"])
+        self.assertEqual(rows["task:t4"]["outcomes"][0]["record"]["payload"]["maturity"], "not_due")
+        self.assertEqual(rows["task:t5"]["inclusion"], "cancelled"); self.assertEqual(rows["task:t6"]["inclusion"], "not_applicable")
+        self.assertEqual(len(result["runs"]), 7)
+        for forbidden in (b'verified_success', b'success_rate', b'RSI', b'correction_count'):
+            self.assertNotIn(forbidden, raw)
+        self.store.append_record(outcome("outcome:opposes", assertion="failure"))
+        self.store.append_record(outcome("outcome:resolution", resolves=["outcome:o1","outcome:opposes"], basis_anchor_ids=["anchor:observe"]))
+        new_row = json.loads(self.export())["tasks"][0]
+        self.assertEqual(len(new_row["outcomes"]), 3)
+        self.assertIn("opposing_outcome_declarations", new_row["gaps"])
+        self.assertEqual(raw, self.export(snapshot))
 
 
 if __name__ == "__main__":
