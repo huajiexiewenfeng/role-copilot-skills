@@ -3,7 +3,7 @@
 - flow_id: `pdc-main-context-integration`
 - parent_flow_id: `pdc-global-observable-rsi`
 - Change Brief: [需求](../requirements/pdc-main-context-integration.md)
-- status: submitted-candidate / pending-manager-review
+- status: accepted-local / round-closed（Manager v64/v65）
 - 文档模式：独立子需求；仅整合，不新建产品能力。
 - handoff: [整合交接](../handoff/pdc-main-context-integration-handoff.md)
 
@@ -30,8 +30,8 @@
 | 2 | 范围锚点先提交`3233364f95b7935e6aad8beb4bec6d936ea8864e`；以merge保留两方历史；Query自动合并保持双侧合同 | `anchor-commit.json`、`actual-merge.json`、来源树 |
 | 3 | 17份白名单按冻结来源导入；15份逐字节保留；两份历史为暂停/否决；4份无关未提交内容未导入 | `merged-product-frame-lf.json`、最终完整性回执 |
 | 4 | 四组270项：269通过、1原S0符号链接跳过；定向Query3/3 | `integrated-context-lf`、`integrated-initialization`、`integrated-parent-dispatch`、`integrated-child-dispatch`原始日志 |
-| 5 | 本地merge交付候选，待Manager独立验收 | [Flow Record](../requirements/pdc-main-context-integration.md)、[handoff](../handoff/pdc-main-context-integration-handoff.md)；正式submit/送达以外部回执为准 |
+| 5 | 本地merge `f8087f0` 已由Manager独立验收v64并关轮v65 | [Flow Record](../requirements/pdc-main-context-integration.md)、[handoff](../handoff/pdc-main-context-integration-handoff.md)；提交v62、接收v63，transport单独留证 |
 
 初次Context运行的源码摘要失败是六份LF源文件被`core.autocrlf=true`物化为CRLF。只在整合工作区恢复了精确源字节，Git blob、index tree、产品逻辑、测试断言及配置均未改。随后定向Query和完整Context实际复跑通过；初次失败日志仍保留。没有以改测试或逻辑绕过失败。
 
-测试执行时HEAD仍是锚点提交，merge尚未提交；整合来源和产品内容由完整206文件frame绑定。后续仅上述范围内的文档同步，最终提交中的产品blob与测试所用frame需再次逐项对应。
+测试执行时HEAD仍是锚点提交，merge尚未提交；整合来源和产品内容由完整206文件frame绑定。Manager已独立核对最终提交中的206份产品blob和实际工作字节均匹配测试frame，另复验Query3、初始化14及父dispatch3，共20/20通过。后续验收状态同步仅修改本整合5份Wiki，不修改产品或测试；原工作区仍只读。

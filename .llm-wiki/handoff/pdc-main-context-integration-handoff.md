@@ -3,11 +3,11 @@
 - flow_id: `pdc-main-context-integration`
 - task_id: `pdc-main-context-integration-v0`
 - round_id: `pdc-main-context-integration-20261004`
-- status: submitted-candidate / pending-manager-review
+- status: accepted-local / round-closed（Manager 接收v63、验收v64、关轮v65）
 - executor: 原「开发-PDC」Worker；原Manager独立验收。
 - authority: [需求 Flow Record](../requirements/pdc-main-context-integration.md)
 - plan: [执行计划](../working-context/pdc-main-context-integration-execution-plan.md)
-- verification: passed-agent-local；Windows Python 3.12.14；2026-10-04/05实际整合树验证。
+- verification: manager-reviewed-agent-local；Windows Python 3.12.14；Worker四组269通过/1既有跳过，Manager定向20/20；不是外部CI认证。
 
 ## 交付内容
 
@@ -65,4 +65,8 @@ main合并前另执行初始化14、父dispatch3、子dispatch70，87/87通过�
 
 符号链接测试`test_symlink_outside_root_is_rejected_when_host_supports_it`因宿主不能创建符号链接跳过；该测试未认证隔离能力。3.11执行、CI、安全隔离、真实Agent/Judge、安装、推送、发布及RSI收益均未由本轮验证。验证和断言直接沿用两方基线，未新增替代性mock或弱化既有断言；本轮额外同步只有授权Wiki。
 
-原Worker完成本地交付并正式submit；原Manager核对双亲/来源、原工作区保护、真实原始日志与上述边界后独立接收审查。全局RSI仍设计、C2（包括r2只读版）仍延期，不因本次整合自动启动。
+2026-10-05 原Manager已独立验收实现提交 `f8087f0f3ccb3adf5a5e974ff07de3cd0cf21c4c`：双亲/基线可达性、76来源核查、206产品与测试frame、33份既有测试、15份冻结文档和原工作区21hash/索引均保持；另实际复验Query3、初始化14、父dispatch3共20/20。原始四组270计数未重复加入这20项。验收v64、关轮v65只覆盖本地整合，不替代上述未验证事项。全局RSI仍设计、C2（包括r2只读版）仍延期。
+
+独立核查的首轮Node直接读取Python文件得到TSD二进制视图，不能用该摘要判断源码变更；PowerShell全206文件摘要与Git/Python真实执行核对一致，未修改产品或访问策略。初次诊断记录和纠正依据均保留在本轮外部Manager复审证据。两份冻结C1需求/计划中已有本机绝对路径，按本次原样保留约束未改；后续若发布应另行审查，不能表述成整份Wiki的可移植性已认证。
+
+旧E03通知拒绝记录保持不变；Owner明确允许本次回报后，新原生报告被接受，Manager已实际接收。通知、业务提交、接收、验收分别留证，不以修改旧拒绝账本代替真实授权或送达。

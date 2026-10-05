@@ -3,7 +3,7 @@
 ## Summary
 - flow_id: `pdc-main-context-integration`
 - parent_flow_id: `pdc-global-observable-rsi`
-- status: submitted-candidate / pending-manager-review（本地交付待审，非自我验收）
+- status: accepted-local / round-closed（Manager 独立验收 v64、关轮 v65；未推送或安装）
 - owner: 原 Manager 分发和独立验收；原「开发-PDC」Worker 实施。
 - authorization: 2026-10-04 Owner 对独立工作区内本地合并、限定文档导入和回归验证回复“可以”；2026-10-05 Owner 恢复已暂停的本次整合。
 - why: GitHub main 与本地已验收 S0–C1 分叉；在后续 RSI 开发前形成可验证且可回退的统一源码基线。
@@ -34,9 +34,9 @@
 |---|---|---|
 | 需求/范围 | approved | Owner 2026-10-04 当前确认，2026-10-05 恢复 |
 | 计划 | done | [执行计划](../working-context/pdc-main-context-integration-execution-plan.md)，未扩大范围 |
-| 实施 | submitted-candidate | 双基线 merge、限定 Wiki 导入与历史保留；[交接](../handoff/pdc-main-context-integration-handoff.md) |
-| 验证 | passed-agent-local / needs-review | Windows Python 3.12.14：四组270项，269通过/1原S0跳过；定向 Query 3/3；原始日志见同轮外部证据 |
-| 归档 | handoff-ready | [整合交接](../handoff/pdc-main-context-integration-handoff.md)，外部交付回执记录唯一最终提交 |
-| 验收 | pending | 原 Manager 独立接收、审查和验收；Worker 不自我批准 |
+| 实施 | done-local | 双基线 merge `f8087f0`、限定 Wiki 导入与历史保留；[交接](../handoff/pdc-main-context-integration-handoff.md) |
+| 验证 | manager-reviewed-agent-local | 四组270项269通过/1既有跳过；Manager 核对206份产品与原始日志，另定向20/20通过；不是CI或隔离认证 |
+| 归档 | done-local | [整合交接](../handoff/pdc-main-context-integration-handoff.md)与本轮独立验收记录；未发布 |
+| 验收 | accepted-local / closed | 原 Manager 接收v63、独立验收v64、关轮v65；实现版本 `f8087f0f3ccb3adf5a5e974ff07de3cd0cf21c4c` |
 
-本页记录本地交付候选。runtime 正式 submit、原生 transport、Manager 接收/验收各以对应外部回执为准；这些状态不能互相代替。符号链接与换行复现边界仍须 Manager 在独立验收中评估。
+2026-10-05 原 Manager 独立验收本次限定本地整合：76项来源、206产品blob/工作字节、33份既有测试、15份冻结Wiki、2份历史保留、4份排除及原工作区21hash/索引均核对。符号链接跳过、默认CRLF检出复现、未运行3.11/CI仍明确；不宣称这些能力已认证或限制已被用户额外接受。runtime submit、transport、接收及验收分别保留回执。RSI仍设计，C2仍延期。
