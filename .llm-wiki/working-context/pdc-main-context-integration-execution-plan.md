@@ -3,8 +3,9 @@
 - flow_id: `pdc-main-context-integration`
 - parent_flow_id: `pdc-global-observable-rsi`
 - Change Brief: [需求](../requirements/pdc-main-context-integration.md)
-- status: approved-scope / pending-execution
+- status: submitted-candidate / pending-manager-review
 - 文档模式：独立子需求；仅整合，不新建产品能力。
+- handoff: [整合交接](../handoff/pdc-main-context-integration-handoff.md)
 
 ## Steps
 1. 核对冻结来源与原工作区保护条件。在独立工作区创建指定分支，运行 main 相关最小基线检查，不安装依赖。
@@ -17,9 +18,20 @@
 产品代码冲突、必须改代码的测试失败、冻结输入漂移、原工作区变更、未授权文件差异均须报告，不自动扩围；不 rebase/cherry-pick、不 push、无发布安装或真实模型实验。旧 C1 handoff 中 C2 后续建议是历史；当前 C2 延期、全局 RSI仅设计。
 
 ## Evidence
-- 预检 merge-tree 只有 index/log 冲突，不代表真实整合或测试完成。
+- 预检 merge-tree 只有 index/log 冲突；实际 merge 也仅这两份 Wiki 冲突，已按授权合并双方事实。
 - 已创建的基线 Tag 只是源码快照，不等于发布认证。
-- 历史验收结果不能当成新整合树通过；普通测试通过不能证明 RSI收益。
+- 历史验收结果未替代整合树测试；本轮普通测试通过不能证明 RSI收益。
+- 原始执行、来源blob、冻结输入、最终commit和transport回执均保存在同一轮外部制品目录，文件标识见[交接](../handoff/pdc-main-context-integration-handoff.md)。
 
 ## Execution Record
-等待 Worker 实施；不得提前填充完成或验收结论。
+| Step | 实际结果 | 验证依据 |
+|---|---|---|
+| 1 | main基线初始化14/14、父dispatch3/3、子dispatch70/70 | `baseline-*.json`及原始stderr；原工作区21hash/索引字节匹配 |
+| 2 | 范围锚点先提交`3233364f95b7935e6aad8beb4bec6d936ea8864e`；以merge保留两方历史；Query自动合并保持双侧合同 | `anchor-commit.json`、`actual-merge.json`、来源树 |
+| 3 | 17份白名单按冻结来源导入；15份逐字节保留；两份历史为暂停/否决；4份无关未提交内容未导入 | `merged-product-frame-lf.json`、最终完整性回执 |
+| 4 | 四组270项：269通过、1原S0符号链接跳过；定向Query3/3 | `integrated-context-lf`、`integrated-initialization`、`integrated-parent-dispatch`、`integrated-child-dispatch`原始日志 |
+| 5 | 本地merge交付候选，待Manager独立验收 | [Flow Record](../requirements/pdc-main-context-integration.md)、[handoff](../handoff/pdc-main-context-integration-handoff.md)；正式submit/送达以外部回执为准 |
+
+初次Context运行的源码摘要失败是六份LF源文件被`core.autocrlf=true`物化为CRLF。只在整合工作区恢复了精确源字节，Git blob、index tree、产品逻辑、测试断言及配置均未改。随后定向Query和完整Context实际复跑通过；初次失败日志仍保留。没有以改测试或逻辑绕过失败。
+
+测试执行时HEAD仍是锚点提交，merge尚未提交；整合来源和产品内容由完整206文件frame绑定。后续仅上述范围内的文档同步，最终提交中的产品blob与测试所用frame需再次逐项对应。
