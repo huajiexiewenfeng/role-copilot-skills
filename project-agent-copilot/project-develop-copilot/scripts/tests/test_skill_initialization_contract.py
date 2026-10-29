@@ -27,6 +27,7 @@ class SkillInitializationContractTest(unittest.TestCase):
         "project-develop": "project-develop/SKILL.md",
         "project-fix": "project-fix/SKILL.md",
         "project-ingest": "project-ingest/SKILL.md",
+        "project-docs-organize": "project-docs-organize/SKILL.md",
         "project-finish": "project-finish/SKILL.md",
         "project-maintain": "project-maintain/SKILL.md",
         "project-graph-candidates-scan": "project-graph-candidates-scan/SKILL.md",

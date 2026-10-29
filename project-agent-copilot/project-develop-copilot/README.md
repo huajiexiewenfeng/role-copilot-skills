@@ -37,11 +37,23 @@ English | [Simplified Chinese](./README.zh.md)
 | `project-graph-visualize` | Build and validate a deterministic standalone HTML viewer from an initialized Base Graph without entering the project lifecycle or mutating graph source files. |
 | `project-init` | Initialize or refresh project-local LLM Wiki, discover modules, and migrate legacy `docs/ai-coding`. |
 | `project-ingest` | Ingest PRDs, links, Markdown, PDF, Word, logs, meeting notes, or temporary source material into the project LLM Wiki. |
+| `project-docs-organize` | Active document discovery, original-preserving summaries, incremental/resume and explicitly selected migration. |
 | `project-session-extract` | Distill historical AI/team chat sessions, transcripts, old conversations, or handoffs into recallable Session Digests first; promote selected digest items into lifecycle objects only after explicit confirmation. |
 | `project-develop` | Develop a requirement or feature with scoped project context, requirement summaries, and source-verified external dependencies when cross-project contracts affect the change. |
 | `project-fix` | Diagnose and fix project bugs with scoped context, cross-project external findings when needed, evidence, verification, and bug summaries. |
 | `project-finish` | Finish verified work by syncing actual changes back to LLM Wiki, running the doctor finish check when available, and preparing handoff. |
 | `project-review` | Review project changes for code risk, test gaps, scope drift, stale context, and wiki sync. |
+
+## Document discovery and organization
+
+Use [project-docs-organize](project-docs-organize/SKILL.md) for an active request to discover/collect scattered project documents. Typical requests:
+
+- “Only scan the project documents and list candidates.” Scan writes nothing, even without Wiki.
+- “Organize project documents into Wiki; preserve originals.” Text gets summaries and source navigation; PDF/Office get paths and reading status, not extracted knowledge.
+- “Continue batch 20261029-001.” Reconcile actual sources and proxies, refresh changes and resume missing steps without duplicate identities.
+- “Move only docs/guide.md, its listed flow.svg and necessary Markdown references.” Review the exact source/target/hash/link impact and matching authorization first. Fixed entries, collisions and complex/code references remain in place.
+
+A single-source import still uses project-ingest; lookup uses project-query. Default organize preserves original paths/bytes and does not change ordinary ingest defaults. These are source-tree capabilities, not a claim of global installation or measured RSI benefit.
 
 ## Install
 

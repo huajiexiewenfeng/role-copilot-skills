@@ -33,6 +33,8 @@ Use `full-lifecycle` when the user asks to develop, fix, ingest, finish, review,
 
 ## Initialization Gate
 
+For active document scan/organization requests, resolve the mode before this gate: a scan-only request routes to project-docs-organize Scan Guard with zero writes, even without Wiki; do not initialize or create lifecycle/progress state. Authorized organize uses the normal initialization gate and preserves its original scope. Single-file import, document lookup and ordinary development do not trigger broad discovery.
+
 Read-only intent takes precedence over the bootstrap rules and state-writing steps below. For a query, discussion, diagnosis, or review that does not authorize file/state changes, use existing evidence and return findings in the conversation; do not initialize Wiki, create lifecycle records, or run write-producing steps. Missing Wiki is not authorization: report the missing context and continue source-based work within scope when useful, without claiming Wiki-backed results. If the requested Wiki-only check cannot run, explain that limitation and offer initialization; do not initialize automatically. Apply the remaining bootstrap workflow only to authorized state-changing work, including an existing user-approved lifecycle that covers those writes. Preserve the established owner and scope; a supplemental question does not cancel previously authorized work.
 
 After the routing decision selects a business-project stage, resolve the project root and apply this bootstrap contract before invoking the pending stage and before creating or resuming lifecycle state:
@@ -67,6 +69,8 @@ After the routing decision selects a business-project stage, resolve the project
 | says “先讨论”, “不开发”, “只是设计” | lightweight-answer | Respect discussion boundary. |
 | asks to initialize, create, adopt, or refresh a Base Graph repository, graph-base repo, base-project-graph, platform graph catalog, or platform overview repo | `project-base-init` | Dedicated Base Graph bootstrap; do not route to ordinary business `project-init`. |
 | asks init/adopt/refresh project context | `project-init` | Create or refresh `.llm-wiki`. |
+| actively asks to scan/list scattered project documents only | `project-docs-organize` scan | Zero writes; Scan Guard precedes initialization and lifecycle state. |
+| actively asks to organize/collect scattered project documents | `project-docs-organize` organize | Summary/path-only, originals preserved; bootstrap only for authorized writes. |
 | provides PRD/doc/log/PDF/URL/meeting notes to add | `project-ingest` | Attach to lifecycle session if one exists. |
 | asks feature/requirement/design change/implementation plan | `project-develop` | Create or resume Change Brief. |
 | asks bug/error/log/failed test/regression/incident | `project-fix` | Create or resume Bug Brief. |
@@ -78,7 +82,7 @@ After the routing decision selects a business-project stage, resolve the project
 
 ## Routing Decision Tree
 
-Use this order before relying on keyword matching:
+Use this order before relying on keyword matching. First resolve explicit document discovery/organization intent: scan-only returns through project-docs-organize Scan Guard without initialization/state writes; organize routes there with authorized Wiki writes. A single-source import stays project-ingest, a lookup stays project-query, and an ordinary bug/feature request never adds a document scan. Continue previous collection by reading its existing batch/scope, not by starting a fresh broad scan:
 
 ```text
 1. Is the user asking to change code, project state, .llm-wiki, dashboard, artifacts, verification status, or lifecycle records?

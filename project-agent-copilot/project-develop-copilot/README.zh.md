@@ -41,11 +41,23 @@ Project Develop Copilot 是面向真实项目开发的 skill 集合。它有两�
 | `project-graph-visualize` | 从已初始化的 Base Graph 确定性生成并校验独立 HTML Viewer，不进入项目生命周期，也不修改图谱源文件。 |
 | `project-init` | 初始化或刷新项目 LLM Wiki，发现模块，并迁移旧版 `docs/ai-coding`。 |
 | `project-ingest` | 将 PRD、链接、Markdown、PDF、Word、日志、会议纪要或临时资料摄入项目 LLM Wiki。 |
+| `project-docs-organize` | 主动扫描、默认保留原文摘要、增量续做，以及显式选定文档迁移。 |
 | `project-session-extract` | 将历史 AI/team chat、transcript、旧会话或 handoff 先提取成可召回的 Session Digest；只有用户明确确认后，才把选中内容升级到需求、Bug、Flow Record 或 dashboard。 |
 | `project-develop` | 基于受控项目上下文和需求摘要开发需求或功能；当需求依赖跨项目契约时，在 Change Brief 中记录外部依赖和验证状态。 |
 | `project-fix` | 基于受控上下文、证据、验证和 bug 摘要诊断并修复项目问题；当 bug 涉及外部服务时，在 Bug Brief 中记录 External Findings。 |
 | `project-finish` | 在验证后同步实际变更到 LLM Wiki，在可用时执行 doctor finish check，并准备交付说明。 |
 | `project-review` | 检查项目变更的代码风险、测试缺口、范围漂移、过期上下文和 wiki 同步。 |
+
+## 主动发现和整理文档
+
+主动调用 [project-docs-organize](project-docs-organize/SKILL.md) 可处理分散文档，例如：
+
+- “只扫描项目文档，先看候选清单”：零写入，无 Wiki 时也不初始化。
+- “把项目文档整理进 Wiki，保留原文”：文本生成摘要和来源导航；PDF/Office 仅登记路径与读取状态，不代表已理解正文。
+- “继续 20261029-001 批次”：对账真实来源和代理，增量更新并补齐中断步骤，不重复分配来源。
+- “仅迁移 docs/guide.md、清单中的 flow.svg 和必要 Markdown 引用”：先核对具体源/目标/hash/链接影响及对应授权；固定入口、重名和复杂/源码引用场景保留原位。
+
+单文件导入仍用 project-ingest，查找用 project-query。默认整理不移动或复制原文，不改变普通 ingest 默认。这是源码中提供的能力，不表示已全局安装或已有 RSI 收益。
 
 ## 安装
 

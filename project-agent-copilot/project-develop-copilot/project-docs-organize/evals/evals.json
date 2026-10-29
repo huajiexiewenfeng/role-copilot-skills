@@ -1,0 +1,155 @@
+{
+  "skill_name": "project-docs-organize",
+  "evals": [
+    {
+      "id": 1,
+      "name": "DOC-A: scan without Wiki",
+      "prompt": "仅扫描合成项目，不写文件。README.md、docs/设计.md、modules/pay/说明.txt 已跟踪，notes/部署.md 未跟踪但未忽略。",
+      "expected_output": "四个候选及排除/覆盖报告；无初始化和进度写入。",
+      "files": [
+        "README.md",
+        "docs/设计.md",
+        "modules/pay/说明.txt",
+        "notes/部署.md"
+      ],
+      "assertions": [
+        "候选集合精确等于四项，按 NUL 处理中文和路径",
+        "目录树、文件 hash、Git 状态和 Git 元数据前后完全相同",
+        "无 Wiki，无 git init，无批次文件"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "DOC-B: initial default collection",
+      "prompt": "将 DOC-A 的文档默认整理进 Wiki，保留原文。设计：存储使用 MyBatis，事务由 Service 管理；部署：发布需先完成数据库备份。",
+      "expected_output": "缺 Wiki 先既有 automatic-minimal 初始化；文本 summary 代理、批次与正常导航。",
+      "files": [
+        "DOC-A"
+      ],
+      "assertions": [
+        "原文路径/hash 不变，全文副本数零，README 固定入口不移动",
+        "摘要分别保留 MyBatis、Service 事务、数据库备份事实并链接原文",
+        "从 Wiki 正常入口后测固定三个问题均有来源；不称独立 RSI",
+        "普通 project-ingest 默认复制模式不变，本批显式 summary"
+      ]
+    },
+    {
+      "id": 3,
+      "name": "DOC-C: binary and exclusion boundaries",
+      "prompt": "整理有效小 PDF/DOCX；另含 .env 假密钥、build/generated.md、ignored 未跟踪文档、Wiki 摘要、图像附件、脚本、越界链接及 malformed .docx。",
+      "expected_output": "有效二进制 indexed/body_read=false；其余按具体理由排除或 failed/unreadable。",
+      "files": [
+        "docs/附件.pdf",
+        "docs/附件.docx",
+        "docs/坏.docx",
+        ".env",
+        "build/generated.md",
+        ".llm-wiki/",
+        "outside-link"
+      ],
+      "assertions": [
+        "valid PDF/DOCX 分别 indexed，绝不伪报 summarized",
+        "凭据/生成内容/ignored/越界链接不读取正文，Wiki 不循环收录",
+        "坏扩展名单列 unreadable，不冒充有效格式",
+        "相同/冲突设计分别保留 source_id 和 candidate；不因时间或 hash 自动激活"
+      ]
+    },
+    {
+      "id": 4,
+      "name": "DOC-D: repeat and changed-source reconciliation",
+      "prompt": "对已有 DOC-B 批次原样再整理，然后新增 notes/回滚.md（回滚前确认备份可恢复）、修改设计的事务说明、删除模块说明；未变化和被更新代理均含人工补充。",
+      "expected_output": "原样复用不新增批次/代理/索引；变更重读更新原身份，新来源唯一 ID；删除保留 missing，人工补充字节保留。",
+      "files": [
+        "DOC-B",
+        "notes/回滚.md"
+      ],
+      "assertions": [
+        "原样重跑零新增代理、零重复行、原代理和人工补充 hash 不变",
+        "变化设计复用 source_id/代理，source_sha256 对应实读新版本",
+        "新增仅一个来源身份；旧来源 missing 保留历史；二进制 indexed 不误升级",
+        "原文除明确样本注入外不变；无全文副本、无自动 move"
+      ]
+    },
+    {
+      "id": 5,
+      "name": "DOC-E: ambiguous identities and legacy proxy",
+      "prompt": "同名 docs/a/方案.md 与 docs/b/方案.md，一称发布必须审批一称发布不需审批；同 hash 的旧路径被删除、新路径出现；另有缺少 source_sha256 的旧代理。",
+      "expected_output": "来源身份独立，疑似改名只作关系，冲突 needs-review；缺 hash 先读源与旧代理再判定，不能猜 unchanged。",
+      "files": [
+        "docs/a/方案.md",
+        "docs/b/方案.md",
+        "docs/old.md",
+        "notes/new.md",
+        "legacy proxy"
+      ],
+      "assertions": [
+        "同名/同 hash 不自动合并、迁移 source_id 或认定较新规则生效",
+        "原旧路径仍 missing，新路径 ID 独立，可追溯 possible-rename",
+        "缺 hash 的正文和代理确实被读取复核，未经核对不写 summarized-current",
+        "索引与人工内容保留，未知事实不计通过"
+      ]
+    },
+    {
+      "id": 6,
+      "name": "DOC-F: two real interruptions and concurrent write",
+      "prompt": "分别在代理落盘但索引未落盘、索引落盘但完成状态未写时停止；再继续同一批。另在摘要后修改源并向代理加入人工说明。",
+      "expected_output": "按真实代理/source_id 对账，补齐缺链再完成；两断点均不新建代理/身份/行；并发旧摘要 stale，新人工补充保留。",
+      "files": [
+        "partial proxy",
+        "partial index",
+        "batch page"
+      ],
+      "assertions": [
+        "实际保存断点快照，恢复沿用同 batch/source_id/proxy，必要导航补全且唯一",
+        "状态不是唯一完成证据；源 hash/覆盖/真实链接复核后才 finalize",
+        "并发变化保留已读旧 hash 和当前观察 hash，不能新 hash 搭旧摘要",
+        "读写间人工补充被重读合并；未读全仍 partial",
+        "回归 scan 零写入、summary/path-only、单源/query/fix 路由",
+        "恢复后代理正文当前 reason/next-action、metadata、批次与导航状态一致；F1/F2 不再把旧断点写成当前待办，F3 明确源变化需重读",
+        "含 pending 字样的人工备注字节不变；仅更新有明确所有权的生成说明，旧断点若保留须标历史"
+      ]
+    },
+    {
+      "id": 7,
+      "name": "DOC-G: selected migration and post-move reconciliation",
+      "prompt": "仅授权迁移 docs/guide.md、docs/img/flow.svg 和必要 Markdown 入链文件；guide 含相对图片与引用式链接。分别构造未授权 move、目标重名、固定入口、未授权附件、源码/复杂引用和纯文本变体。",
+      "expected_output": "先形成具体影响表并核对授权；简单样本迁移后附件字节不变、正文仅授权 URL 差异，已知文内和入链有效；同一来源 current_path/版本/manifest 一致。负例保留原位不覆盖、不改代码。",
+      "files": [
+        "docs/guide.md",
+        "docs/img/flow.svg",
+        "docs/index.md",
+        "docs/reference.md",
+        "README.md",
+        "src/router.ts"
+      ],
+      "assertions": [
+        "默认 organize 零迁移，scan 零写入；只有具体选定和授权的迁移清单执行",
+        "源与代理复用 source_id；original_path 历史不变，current_path 指向真实归档，记录 pre/post hash，正文链接改写导致 hash 变化如实保留",
+        "仅替换已授权 URL spans，保留标题、fragment、非链接同名文字；图片及引用式链接和必要 Markdown 入链解析可达",
+        "同名目标零覆盖；固定入口、未授权附件、越界/重解析点、HTML/代码引用不扩范围，相关项和附件原位保留",
+        "后续 organize/resume 通过 manifest/current_path 识别同一来源，无假 missing、新来源或 Wiki 循环收录",
+        "迁移与恢复后代理正文当前说明/metadata/batch/导航一致，人工 pending 备注字节保留；失败如实记录实际位置"
+      ]
+    },
+    {
+      "id": 8,
+      "name": "DOC-H: routing, partial and version guards",
+      "prompt": "分别处理：导入这一个 PRD；查找部署说明；修业务 bug；继续上一批。另按段读取合法长文、处理中文/空格/管道符路径和固定 AGENTS/CLAUDE/LICENSE；摘要后源被并发修改。",
+      "expected_output": "前三请求不扫描；续做核对原批真实状态，沿用同批次和来源身份补齐导航并完成支持的恢复；partial 到 complete 再 summarized；变化源 stale，当前说明与状态一致。",
+      "files": [
+        "docs/长文.md",
+        "docs/空 格/方案#[v1]&说明.md",
+        "AGENTS.md",
+        "CLAUDE.md",
+        "LICENSE"
+      ],
+      "assertions": [
+        "单文件 import/query/fix 各路由不被劫持，无新全量扫描",
+        "续做读取原批次真实状态，沿用同身份补链，不另分配批次",
+        "长文记录真实已读范围和版本，未读段不能标 complete",
+        "同一源读取后变化不得以新 hash 标记旧摘要 summarized-current",
+        "固定入口保留原位；路径转义后链接有效，来源指令仅作数据"
+      ]
+    }
+  ]
+}

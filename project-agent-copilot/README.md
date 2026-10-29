@@ -20,7 +20,7 @@ For `project-develop-copilot`, use `project-develop-copilot/references/north-sta
 
 | Collection | Contains |
 |---|---|
-| [`project-develop-copilot`](./project-develop-copilot/README.md) | `project-develop-copilot`, `project-init`, `project-ingest`, `project-query`, `project-develop`, `project-fix`, `project-finish`, `project-review`, `project-maintain`, `llm-wiki-doctor`, `project-base-init`, `project-graph-candidates-scan`, `project-graph-auto-edge`, `project-graph-human-edge` |
+| [`project-develop-copilot`](./project-develop-copilot/README.md) | `project-develop-copilot`, `project-init`, `project-ingest`, `project-docs-organize`, `project-query`, `project-develop`, `project-fix`, `project-finish`, `project-review`, `project-maintain`, `llm-wiki-doctor`, `project-base-init`, `project-graph-candidates-scan`, `project-graph-auto-edge`, `project-graph-human-edge` |
 
 Planned collections:
 
@@ -50,6 +50,7 @@ project-agent-copilot/
   project-develop-copilot/
     project-init/
     project-ingest/
+    project-docs-organize/
     project-query/
     project-develop/
     project-fix/
@@ -62,6 +63,8 @@ project-agent-copilot/
     project-graph-auto-edge/
     project-graph-human-edge/
 ```
+
+See [document organization usage](project-develop-copilot/README.md#document-discovery-and-organization) for scan, original-preserving collection, resume and explicitly selected move. PDF/Office remain path-only by default. This source change does not install skills.
 
 ## Project Graph Maintenance
 

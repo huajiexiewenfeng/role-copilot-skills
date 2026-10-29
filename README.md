@@ -49,6 +49,7 @@ role-copilot-skills/
     project-develop-copilot/
       project-init/
       project-ingest/
+      project-docs-organize/
       project-query/
       project-task-dispatch/
       project-develop/
@@ -78,6 +79,7 @@ project-agent-copilot/
   project-develop-copilot/
     project-init/
     project-ingest/
+    project-docs-organize/
     project-task-dispatch/
     project-develop/
     project-fix/
@@ -117,6 +119,7 @@ Planned DevOps skills:
 | `project-develop-copilot` | Route natural project-development requests into the right project lifecycle skill. |
 | `project-init` | Initialize or refresh project-local LLM Wiki, discover modules, and migrate legacy `docs/ai-coding`. |
 | `project-ingest` | Ingest PRDs, links, Markdown, PDF, Word, logs, meeting notes, or temporary source material into the project LLM Wiki. |
+| [`project-docs-organize`](project-agent-copilot/project-develop-copilot/project-docs-organize/SKILL.md) | Actively scan scattered documents, preserve originals for summary collection, refresh/resume batches, or explicitly move selected supported documents after reviewing their exact impact. PDF/Office are path-only by default. |
 | `project-query` | Answer read-only project questions from `.llm-wiki`, Project Graph pins/edges/candidates, and source evidence when needed. |
 | `project-task-dispatch` | Preview and distribute complete project-specific task packages for confirmed multi-project work, using Dispatch mode by default or Development mode for tracked development, tests, and local commits. |
 | `project-develop` | Develop a requirement or feature with scoped project context and requirement summaries. |

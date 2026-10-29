@@ -98,6 +98,8 @@ When `.llm-wiki/index.md` is missing, report only that the root index is missing
 
 ## Initialization Gate
 
+For active document scan/organization requests, resolve the mode before this gate: a scan-only request routes to project-docs-organize Scan Guard with zero writes, even without Wiki; do not initialize or create lifecycle/progress state. Authorized organize uses the normal initialization gate and preserves its original scope. Single-file import, document lookup and ordinary development do not trigger broad discovery.
+
 Read-only intent takes precedence over the bootstrap rules and state-writing steps below. For a query, discussion, diagnosis, or review that does not authorize file/state changes, use existing evidence and return findings in the conversation; do not initialize Wiki, create lifecycle records, or run write-producing steps. Missing Wiki is not authorization: report the missing context and continue source-based work within scope when useful, without claiming Wiki-backed results. If the requested Wiki-only check cannot run, explain that limitation and offer initialization; do not initialize automatically. Apply the remaining bootstrap workflow only to authorized state-changing work, including an existing user-approved lifecycle that covers those writes. Preserve the established owner and scope; a supplemental question does not cancel previously authorized work.
 
 Run this gate after resolving the business-project root and intended route, but before creating or resuming lifecycle state or invoking a wiki-backed child skill.
@@ -120,6 +122,7 @@ Run this gate after resolving the business-project root and intended route, but 
 
 Before doing project work:
 
+0. For an active document-discovery request, resolve scan versus organize now: scan goes directly to project-docs-organize Scan Guard before initialization or lifecycle writes.
 1. Decide whether the request is `lightweight-answer` or `full-lifecycle`.
 2. If lightweight-answer applies, answer from available evidence without creating lifecycle state.
 3. If `mechanical-artifact` applies, route directly to the deterministic child skill without Change Brief, Flow Record, planning, finish sync, or other lifecycle state.
@@ -169,6 +172,8 @@ Before doing project work:
 | User says to discuss design and not implement | lightweight-answer | none |
 | A stable design spans two or more projects and the user asks to preview, distribute, delegate, or create project-specific Codex tasks | cross-project-dispatch | `project-task-dispatch` |
 | User asks to initialize, create, adopt, or refresh a Base Graph repository, graph-base repo, base-project-graph, platform graph catalog, platform overview repo, 项目图谱仓库, 跨项目导航层, Base Graph 初始化, or 多项目 `.llm-wiki` 总目录 | full-lifecycle | `project-base-init` |
+| User actively asks to scan/list scattered project documents only | document-scan (zero writes) | `project-docs-organize` Scan Guard |
+| User actively asks to organize/collect scattered project documents | wiki-maintenance | `project-docs-organize` |
 | User provides PRD/source material to index | full-lifecycle | `project-ingest` |
 | User provides or references historical AI/team chat, session transcript, old conversation summary, colleague AI discussion, previous agent handoff, or asks to distill/import previous session context into `.llm-wiki` | session-context-import | `project-session-extract` |
 | User asks to initialize/adopt/refresh project context | full-lifecycle | `project-init` |
