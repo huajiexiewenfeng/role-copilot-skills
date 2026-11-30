@@ -116,7 +116,7 @@ Workflow:
 
 1. Resolve project root.
 2. Inspect project markers under the resolved project root only: `.git`, build files, `docs/`, `.llm-wiki/`, legacy `docs/ai-coding/`, and explicitly active graph outputs.
-3. Create missing `.llm-wiki` standard directories and starter files. Do not use an ad-hoc minimal layout when the project development lifecycle expects the standard structure.
+3. Create missing `.llm-wiki` standard directories and starter files. Do not use an ad-hoc minimal layout when the project development lifecycle expects the standard structure. Apply the [Project Coding Standards Entry](#project-coding-standards-entry) during this step on init and refresh.
 4. Ensure the standard `.llm-wiki` directory structure exists; create missing directories without deleting extra existing directories.
 5. Install or refresh the LLM Wiki Doctor scaffold from `../assets/llm-wiki-doctor-scaffold/` into the consuming project when available. In `automatic-minimal`, copy only `.llm-wiki/tools/**`; in `explicit-full`, also install or merge the project-root integrations.
 6. Create or update `.llm-wiki/modules/index.md`.
@@ -173,6 +173,7 @@ Minimum starter files:
 
 - `.llm-wiki/README.md`: root evidence, init mode, current level, and key artifacts.
 - `.llm-wiki/project/overview.md`: project-level orientation and source-of-truth notes.
+- `.llm-wiki/project/coding-standards.md`: entry for project-owned coding rules and their verification.
 - `.llm-wiki/requirements/README.md`: requirement intake/status landing area.
 - `.llm-wiki/ingest/README.md`: imported PRD/log/doc/source-proxy landing area.
 - `.llm-wiki/modules/index.md`: module inventory table.
@@ -211,6 +212,20 @@ Refresh rules:
 - When `.llm-wiki/session-digests/` exists, include it in context discovery for recall and duplicate avoidance. Do not promote digest items to requirement, bug, module, Flow Record, dashboard, scope, or verification truth without explicit Lifecycle Promotion confirmation.
 - If an older project uses a different but richer lifecycle layout, record it in `project/overview.md` or `sources/registry.md` and ask before reorganizing.
 - If `.llm-wiki/dashboard/progress.html` already exists, preserve its layout and update only the structured data/status sections needed by `progress-dashboard.md`.
+
+## Project Coding Standards Entry
+
+Apply this step in authorized `automatic-minimal` bootstrap and `explicit-full` initialization or refresh. Within the verified project root:
+
+1. Create `.llm-wiki/project/coding-standards.md` only if absent. Preserve an existing page byte-for-byte, including an empty, linked, or project-specific page. If the path is unsafe or obstructed, report the gap rather than replacing it.
+2. For a new page, use the following starter structure in the project language. Keep it as guidance until project evidence or the owner establishes a rule. If the project already has an authoritative standard, add a relative link to the verified source and describe its scope. Do not copy the policy body, promote inferred conventions, or insert technology defaults.
+3. Ensure `.llm-wiki/README.md` links to `project/coding-standards.md` in its navigation. If an existing `.llm-wiki/index.md` serves as the main landing page, ensure it has the same relative destination. Inspect existing Markdown links by resolved destination, regardless of label or a leading `./`. Keep existing links and surrounding prose. Insert only a missing link in the relevant landing page and leave it untouched on subsequent refreshes.
+
+```markdown
+# Project Coding Standards
+
+Add one section per project-owned rule set. Record where it applies (for example, a module or change type), what rule to follow or which authoritative source to read, and how to verify it. Record exceptions and their authority when applicable. No project rules have been recorded in this starter.
+```
 
 ## Mode / Entry Selection
 

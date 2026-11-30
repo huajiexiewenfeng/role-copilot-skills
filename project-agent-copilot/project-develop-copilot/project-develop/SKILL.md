@@ -159,6 +159,12 @@ Authority order:
 
 When Session Digests exist for the active discussion, treat them as recall context first. Use them to recover prior requirement discussion, design choices, acceptance criteria, scope decisions, and plan candidates, but do not treat them as source evidence or project truth unless selected items were explicitly promoted through Lifecycle Promotion.
 
+## Project Coding Standards
+
+As part of Context Recovery, use the intended change and active project scope to identify which project conventions could affect the design, plan or implementation. Check the project entry `.llm-wiki/project/coding-standards.md` and read the applicable sections and any authoritative references they link. Recheck applicability when the scope changes. Unrelated sections, read-only quick answers and tasks without a relevant rule do not need a policy sweep.
+
+Before choosing a design or handing off implementation, cite the source page and section, identify the applicable rule, and record the specific decision it shaped in the existing Change Brief or design. Carry the evidence in the Context Handoff when another stage will execute it. A checked box or a link alone does not establish a decision. If the page or relevant source is absent, unreadable, provisional or unclear, record the actual gap and any decision that still needs confirmation. Do not infer a project rule from a placeholder or treat a missing rule as evidence of compliance.
+
 ## Anti-Corruption Evidence Rule
 
 Before using a wiki knowledge unit to shape implementation, require it to be source-backed, fresh, directly relevant, and free of unresolved dirty capture. Treat `freshness-expired`, `stale-source-anchor`, `coarse-stale-source-anchor`, `missing-verified-commit`, `unreachable-verified-commit`, `unverifiable-anchor`, `dirty_at_capture`, and `needs_commit_resolution` as clue-only signals.
@@ -171,7 +177,7 @@ Workflow:
 2. Search existing Change Briefs, working-context pages, artifacts, and source indexes for a matching `flow_id`.
 3. Search `.llm-wiki/session-digests/` entries for related recall context. Use promoted digest items as evidence only when promotion is explicitly recorded.
 4. Create or resume Change Brief.
-5. Run Context Recovery Gate before brainstorming, planning, or implementation.
+5. Run Context Recovery Gate before brainstorming, planning, or implementation, including the scoped [Project Coding Standards](#project-coding-standards) check before making design decisions.
 6. If the requirement crosses service/project boundaries, check Project Graph evidence in order: `.llm-wiki/cross-refs/index.md` pin -> `.llm-wiki/project-graph/edges.md` -> `.llm-wiki/project-graph/candidates.md`.
    - If a pin matches, follow `edge_id`; do not treat pin fields as contract facts.
    - If only a candidate matches, it is a clue only; perform source verification before using it for an implementation decision.
@@ -246,6 +252,7 @@ Before brainstorming, planning, TDD, execution, or any external bridge, output:
 - lifecycle_session:
 - user_intent:
 - active_sources:
+- applicable_project_standards: <source section, rule and design decision, or a relevant gap>
 - active_scope:
 - read_only_scope:
 - candidate_scope:

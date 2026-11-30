@@ -125,7 +125,7 @@ Workflow:
 2. Inspect current git status and diff.
    - If `quick-diff-review` is active, use the reduced workflow above and stop before step 3.
 3. Identify active requirement, bug, working context, source, artifact, or dashboard context.
-4. Check code risk and behavior correctness.
+4. Check code risk and behavior correctness. Apply the scoped [Project Coding Standards](#project-coding-standards) check to the actual changes.
 5. Check verification gaps.
 6. Check verification provenance: raw output reference, exit code, executor, authority, trust level, and limitation acceptor.
 7. If tests/mocks/fixtures/expected values changed, check test integrity: real behavior coverage, assertion strength, over-mocking, deleted coverage, and changed expected behavior.
@@ -142,6 +142,12 @@ Workflow:
 18. Include Lifecycle Quality and evaluator/Dolores trigger decision when process risk appears.
 19. If the failure suggests a project skill rule gap, propose the smallest project-skill patch and an acceptance/eval case. Do not evaluate unrelated non-project skills here.
 20. Report findings first, then open questions, verification gaps, context gaps, residual risk, and summary.
+
+## Project Coding Standards
+
+Use the actual diff to identify changed behavior and select applicable clauses from `.llm-wiki/project/coding-standards.md` and its relevant authoritative references. Confirm the clause against the changed lines and, when needed, the direct implementation or test that establishes the behavior. Keep the review bounded to the selected diff and scope. The existing source-only or missing-Wiki quick review remains available. If a needed rule is unavailable or unclear, state the gap.
+
+For each applicable check report the source page and clause, a concrete location (file and line, symbol, or statement identifier), the judgment, and the evidence. Put confirmed violations in Findings. Record an evidenced pass only for the behavior actually checked, and mark missing runtime or other required evidence as unverified. A static match supports only the static conclusion. If no rule applies, record that for the reviewed scope when useful and continue the ordinary review.
 
 ## Project Graph / Wiki Doctor Review Items
 
@@ -188,6 +194,7 @@ Open questions:
 Verification gaps:
 Verification provenance:
 Test integrity:
+Applicable coding standards: <rule source, diff location, judgment and evidence or gap>
 
 Context/wiki gaps:
 

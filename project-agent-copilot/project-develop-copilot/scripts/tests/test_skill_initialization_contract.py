@@ -280,6 +280,25 @@ class SkillInitializationContractTest(unittest.TestCase):
                 self.assertIn(token, init_contract)
         self.assertGreaterEqual(init.count("- project_root:"), 2)
 
+    def test_init_exposes_project_coding_standards_on_both_wiki_write_paths(self):
+        skill = read("project-init/SKILL.md")
+        standard = section(skill, "## Standard `.llm-wiki` Structure")
+        self.assertIn(".llm-wiki/project/coding-standards.md", standard)
+        entry = section(skill, "## Project Coding Standards Entry")
+        self.assertIn("automatic-minimal", entry)
+        self.assertIn("explicit-full", entry)
+        self.assertIn("project/coding-standards.md", entry)
+
+    def test_project_coding_standards_checks_are_on_the_normal_stage_paths(self):
+        develop = read("project-develop/SKILL.md")
+        workflow = develop[develop.index("Workflow:"):develop.index("## Mode / Entry Selection")]
+        self.assertIn("Project Coding Standards", workflow)
+        self.assertLess(workflow.index("Project Coding Standards"), workflow.index("Run Scope Lock Gate"))
+        review = read("project-review/SKILL.md")
+        workflow = review[review.index("Workflow:"):review.index("## Project Graph / Wiki Doctor Review Items")]
+        self.assertIn("Project Coding Standards", workflow)
+        self.assertIn("actual diff", section(review, "## Project Coding Standards"))
+
     def test_automatic_bootstrap_writes_only_inside_llm_wiki(self):
         init = read("project-init/SKILL.md")
         automatic = section(init, "## Automatic Minimal Bootstrap Mode")

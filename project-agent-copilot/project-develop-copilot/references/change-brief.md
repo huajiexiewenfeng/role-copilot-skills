@@ -146,6 +146,10 @@ Use this compact shape:
 The selected output language controls headings, prose, summaries, and notes.
 Keep paths, commands, code identifiers, and status values stable in English.
 
+## Project Coding Standards Evidence
+
+When a project rule applies to the planned change, use the existing Sources and design evidence to record the project-relative source and section, the clause applied, and the concrete design choice it shaped. Record a relevant source gap or open decision if it could affect implementation. This evidence is scoped to the change and needs no separate page.
+
 ## External Dependencies Rules
 
 Use `## External Dependencies` when a requirement depends on another project through Feign, MQTT, HTTP, RPC, shared DB, shared config, or another cross-service contract.
