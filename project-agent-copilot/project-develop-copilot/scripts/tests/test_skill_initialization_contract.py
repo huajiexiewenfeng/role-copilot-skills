@@ -39,10 +39,12 @@ class SkillInitializationContractTest(unittest.TestCase):
         "project-query",
         "project-review",
         "project-session-extract",
-        "project-task-dispatch",
     }
     MECHANICAL_STAGES = {
         "project-graph-visualize",
+    }
+    EXPLICIT_ORCHESTRATION_STAGES = {
+        "project-task-dispatch",
     }
 
     def test_every_child_skill_has_an_initialization_policy_classification(self):
@@ -54,8 +56,26 @@ class SkillInitializationContractTest(unittest.TestCase):
             | set(self.STATEFUL_STAGES)
             | self.SPECIALIZED_STAGES
             | self.MECHANICAL_STAGES
+            | self.EXPLICIT_ORCHESTRATION_STAGES
         )
         self.assertSetEqual(discovered, required)
+
+    def test_explicit_orchestration_preserves_owner_before_stage_routing(self):
+        router = read("SKILL.md")
+        ownership = section(router, "## Orchestration Ownership")
+        self.assertIn("Manager retains member creation", ownership)
+        self.assertIn("requires the user to select that skill by name", ownership)
+        self.assertIn("An assigned Worker using PDC keeps its Worker role", ownership)
+        for stage in self.EXPLICIT_ORCHESTRATION_STAGES:
+            with self.subTest(stage=stage):
+                child = read(f"{stage}/SKILL.md")
+                self.assertIn("## Activation and orchestration ownership", child)
+                self.assertIn("do not select this skill by themselves", child)
+                self.assertIn("preserve that owner", child)
+                self.assertIn(
+                    "allow_implicit_invocation: false",
+                    read(f"{stage}/agents/openai.yaml"),
+                )
 
     def test_router_runs_initialization_gate_before_lifecycle_session(self):
         router = read("SKILL.md")

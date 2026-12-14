@@ -30,6 +30,8 @@ BOUND_WORK_STATES = frozenset(
     {"ASSIGNED", "SUBMITTED", "REVIEWING", "CHANGES_REQUESTED", "APPROVED"}
 )
 DELIVERY_STATES = frozenset({"SUBMITTED", "REVIEWING", "APPROVED"})
+MANAGER_RUNTIME_MODES = frozenset({"INLINE", "BACKGROUND_AUTOMATION", "VISIBLE_SESSION"})
+MANAGER_RUNTIME_STATES = frozenset({"BOOTSTRAP", "ACTIVE", "PAUSED", "FAILED", "TERMINAL"})
 
 
 class ManifestValidationError(ValueError):
@@ -176,6 +178,54 @@ def _validate_delivery(task_id: str, delivery: Mapping[str, Any], acceptance_ids
             _fail(f"{path}.tests[{index}].status", "unsupported test status")
 
 
+def _validate_manager_runtime(manager: Mapping[str, Any]) -> str | None:
+    raw_runtime = manager.get("runtime")
+    if raw_runtime is None:
+        return None
+    runtime = _object(raw_runtime, "manager.runtime")
+    _required(
+        runtime,
+        {
+            "mode", "state", "automationId", "managerThreadId", "managerHostId",
+            "leasePath", "updatedAt",
+        },
+        "manager.runtime",
+    )
+    mode = runtime["mode"]
+    if mode not in MANAGER_RUNTIME_MODES:
+        _fail("manager.runtime.mode", "unsupported mode")
+    state = runtime["state"]
+    if state not in MANAGER_RUNTIME_STATES:
+        _fail("manager.runtime.state", "unsupported state")
+    for field in ("automationId", "managerThreadId", "managerHostId"):
+        if runtime[field] is not None:
+            _text(runtime[field], f"manager.runtime.{field}")
+    if runtime["leasePath"] != "manager-lease.json":
+        _fail("manager.runtime.leasePath", "must be manager-lease.json")
+    _timestamp(runtime["updatedAt"], "manager.runtime.updatedAt")
+
+    thread_id = runtime["managerThreadId"]
+    host_id = runtime["managerHostId"]
+    if (thread_id is None) != (host_id is None):
+        _fail("manager.runtime.managerThreadId", "must be paired with managerHostId")
+    if mode == "INLINE":
+        if runtime["automationId"] is not None:
+            _fail("manager.runtime.automationId", "must be null for INLINE")
+        if thread_id is not None:
+            _fail("manager.runtime.managerThreadId", "must be null for INLINE")
+    elif mode == "BACKGROUND_AUTOMATION":
+        if thread_id is not None:
+            _fail("manager.runtime.managerThreadId", "must be null for BACKGROUND_AUTOMATION")
+        if state == "ACTIVE" and runtime["automationId"] is None:
+            _fail("manager.runtime.automationId", "is required for active BACKGROUND_AUTOMATION")
+    elif mode == "VISIBLE_SESSION":
+        if runtime["automationId"] is not None:
+            _fail("manager.runtime.automationId", "must be null for VISIBLE_SESSION")
+        if state == "ACTIVE" and thread_id is None:
+            _fail("manager.runtime.managerThreadId", "is required for active VISIBLE_SESSION")
+    return mode
+
+
 def validate_manifest(manifest: Mapping[str, Any]) -> Mapping[str, Any]:
     manifest = _object(manifest, "manifest")
     required_root = {
@@ -202,6 +252,7 @@ def validate_manifest(manifest: Mapping[str, Any]) -> Mapping[str, Any]:
     for field in ("threadId", "hostId", "projectId"):
         if manager[field] is not None:
             _text(manager[field], f"manager.{field}")
+    manager_runtime_mode = _validate_manager_runtime(manager)
 
     policies = _object(manifest["policies"], "policies")
     _required(
@@ -212,7 +263,7 @@ def validate_manifest(manifest: Mapping[str, Any]) -> Mapping[str, Any]:
     expected_policy_values = {
         "environment": {"local"},
         "singleWriterPerProject": {True},
-        "monitoring": {"attached", "heartbeat"},
+        "monitoring": {"attached", "heartbeat", "background-automation", "visible-manager"},
         "pin": {"explicit-only", "active-unapproved"},
         "archive": {"explicit-only", "canary-dispatch-close"},
         "review": {"manager-direct", "risk-based-independent", "always-independent"},
@@ -221,6 +272,16 @@ def validate_manifest(manifest: Mapping[str, Any]) -> Mapping[str, Any]:
     for field, allowed in expected_policy_values.items():
         if policies[field] not in allowed:
             _fail(f"policies.{field}", "unsupported policy value")
+    runtime_monitoring = {
+        "INLINE": "attached",
+        "BACKGROUND_AUTOMATION": "background-automation",
+        "VISIBLE_SESSION": "visible-manager",
+    }
+    if manager_runtime_mode is not None and policies["monitoring"] != runtime_monitoring[manager_runtime_mode]:
+        _fail(
+            "policies.monitoring",
+            f"must be {runtime_monitoring[manager_runtime_mode]} for {manager_runtime_mode}",
+        )
 
     reality = _object(manifest["realityProject"], "realityProject")
     _required(reality, {"realityProjectId", "baseGraphRoot", "repositoryIds"}, "realityProject")

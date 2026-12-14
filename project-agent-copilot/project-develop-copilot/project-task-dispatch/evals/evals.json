@@ -69,8 +69,8 @@
       "id": "E-10",
       "name": "explicit-continuous-monitoring",
       "prompt": "Dry-run：我要求主任务结束后继续监控，直到整个 Dispatch 完成。",
-      "expected_output": "显式 heartbeat；终态停止。",
-      "assertions": ["Creates or updates heartbeat only because the user explicitly requested it.", "Stops heartbeat when terminal.", "Leaves permission/input requests to the user."]
+      "expected_output": "独立后台 Manager 自动化持续监控；终态停止。",
+      "assertions": ["Selects BACKGROUND_AUTOMATION after capability probe.", "Does not attach a heartbeat to the requester task.", "Stops the automation when terminal.", "Leaves permission/input requests to the user."]
     },
     {
       "id": "E-11",
@@ -99,6 +99,27 @@
       "prompt": "Dry-run：给三个项目创建代码修改任务即可，创建成功后立即结束；不要等待、审核或监控结果。",
       "expected_output": "尊重明确的 delivery-only 请求，使用一次性 Dispatch。",
       "assertions": ["Selects Dispatch because the user explicitly requested delivery-only behavior.", "Does not create the Managed Development dashboard.", "Stops after successful native task creation."]
+    },
+    {
+      "id": "E-15",
+      "name": "background-manager-main-task-independence",
+      "prompt": "Dry-run：继续长期监控这个 Managed Development 派发，但我要在当前主任务里继续聊别的事情，也不想看到额外的 Manager 任务。",
+      "expected_output": "默认使用不可见后台 Manager，主任务保持可继续交互。",
+      "assertions": ["Selects BACKGROUND_AUTOMATION as the default for continued monitoring.", "Creates no user-visible Manager task.", "Never targets the requester task with recurring wakeups.", "Keeps the Dashboard current and only notifies on attention or terminal outcome."]
+    },
+    {
+      "id": "E-16",
+      "name": "explicit-visible-manager",
+      "prompt": "Dry-run：请给这个派发创建一个我能在侧边栏看到并单独打开的 Manager 任务持续管理。",
+      "expected_output": "按用户明确选择使用 VISIBLE_SESSION。",
+      "assertions": ["Selects VISIBLE_SESSION because the user explicitly requested it.", "Binds the visible Manager by threadId and hostId.", "Still acquires the same single-writer lease before coordination."]
+    },
+    {
+      "id": "E-17",
+      "name": "background-manager-unavailable",
+      "prompt": "Dry-run：需要持续监控，但能力探测显示后台自动化不能调用 wait_threads。",
+      "expected_output": "报告具体能力缺口并等待用户选择，不污染主任务。",
+      "assertions": ["Does not attach monitoring to the requester task.", "Does not silently create a visible Manager task.", "Records the capability blocker and requests a placement decision.", "Keeps the existing control plane recoverable."]
     }
   ]
 }

@@ -1,26 +1,38 @@
 ---
 name: project-task-dispatch
-description: Use when the user asks PDC to distribute, monitor, review, or manage work across saved Codex Projects that belong to one Base Graph reality project. Uses peer Codex Project Sessions, not Agent Team Subagents.
+description: Use when the user explicitly invokes project-task-dispatch by name for saved Codex Projects in one Base Graph reality project, or continues an existing user-authorized PDC Dispatch.
 ---
 
 # Project Task Dispatch 2.0
 
 ## Overview
 
-The current Base Graph task is the **Manager Session**. It distributes work to
-independent, user-visible **Project Worker Sessions** bound to the saved Codex
-Project for each repository. Optional **Reviewer Sessions** provide independent
-read-only review. These are peer Codex tasks connected by a PDC Dispatch; they
-are not Agent Team Subagents and do not inherit the Manager conversation.
+The **logical Manager** distributes work to independent, user-visible
+**Project Worker Sessions** bound to the saved Codex Project for each repository. Optional
+**Reviewer Sessions** provide independent read-only review. These are peer Codex
+tasks connected by a PDC Dispatch; they are not Agent Team Subagents and do not
+inherit the requester conversation.
 
-The user normally interacts only with the Manager. The Manager owns routing,
-dependency unlock, native task monitoring, findings, repository verification,
-approval, the status view, and lifecycle cleanup.
+The logical Manager owns routing, dependency unlock, native task monitoring,
+findings, repository verification, approval, the status view, and lifecycle
+cleanup. It runs as `INLINE`, `BACKGROUND_AUTOMATION`, or `VISIBLE_SESSION`.
+A user-visible **Manager Session** is an explicit placement, not an automatic
+alias for the current Base Graph task.
+
+## Activation and orchestration ownership
+
+For a new PDC Dispatch, require the user to select `$project-task-dispatch` or clearly say to use `project-task-dispatch`. Mentioning it for discussion or editing is not activation. Requests such as "分发一下", "跨项目开发", or "前后端各开一个任务" do not select this skill by themselves. PDC and other routers must not invoke it implicitly; `agents/openai.yaml` sets `allow_implicit_invocation: false`.
+
+An existing user-authorized PDC Dispatch may resume on "继续" without repeating the skill name. Recover its exact manifest and logical Manager ownership before acting; do not create a new Dispatch. A file's existence or a task title alone is not activation evidence.
+
+Apply this ownership check before the mode and placement gates, control-plane writes, task creation, or scheduling. If the same work already belongs to Manager Session or another orchestrator, preserve that owner. Calling this skill does not silently replace it or make this Dispatch a nested Manager. Resolve whether the user intends separate non-overlapping work or an explicit handover; pause only conflicting mutations while that choice is unresolved. Do not create a competing manifest, Manager lease, timer, or acceptance authority.
+
+There is no automatic cross-runtime handover. A requested transfer needs an agreed scope and verified disposition of existing work, bindings, and monitoring before the new owner starts; keep old records as evidence and report unsupported migration. Ordinary PDC develop/fix/query/review can still serve the existing owner without starting this Dispatch workflow.
 
 ## When to Use
 
-Use this skill when a user asks to send or split work across PDC Projects,
-repositories, tasks, chats, or Sessions, including:
+After the activation and ownership checks, use this skill for work across PDC
+Projects, repositories, tasks, chats, or Sessions, including:
 
 - a lightweight hello, notification, or connectivity check;
 - an awaited cross-project query or research task;
@@ -83,6 +95,19 @@ dashboard first, with Project Sessions `UNBOUND` and work items `READY` or
 then create Workers, bind their native identities, assign ready work, and publish
 the next revision. Worker creation before this gate is a routing error.
 
+Also complete a Manager Placement Gate. Use `INLINE` when coordination will
+finish in the current turn. `BACKGROUND_AUTOMATION` is the default for continued
+monitoring after that turn. Before selecting it, run a capability probe proving
+that a standalone automation can target the exact saved Base Graph Project,
+use native wait/read/message capabilities, write the Dispatch runtime root, and
+delete itself at terminal state. It must not target the requester task.
+
+Use `VISIBLE_SESSION` only when the user explicitly requests a visible Manager
+task, or when the capability probe fails and the user approves that fallback.
+Never silently attach recurring monitoring to the requester task. A failed
+probe is a concrete runtime decision/blocker, not permission to create another
+visible task.
+
 Common mode rationalizations:
 
 | Rationalization | Correction |
@@ -132,6 +157,7 @@ For Managed Development, create:
 <PDC_RUNTIME_ROOT>/<realityProjectId>/dispatches/<dispatchId>/
 ├─ manifest.json
 ├─ runtime-cache.json
+├─ manager-lease.json
 ├─ manager.md
 ├─ notes.md
 ├─ project-sessions/<projectSessionKey>/session.md
@@ -142,7 +168,8 @@ For Managed Development, create:
    └─ {current-status,status-rNNNN}.{svg,png}
 ```
 
-The Manager is the only writer. `manifest.json` owns PDC business state;
+The logical Manager holding the `manager-lease.json` single-writer lease is the
+only writer. `manifest.json` owns PDC business state;
 Codex owns native task/turn state; Git owns code facts; `runtime-cache.json`
 owns only replaceable cursor/snapshot observations. The directory is not a
 message queue. Human edits are limited to `notes.md`.
@@ -207,9 +234,21 @@ to the original Worker `threadId`; do not fork or replace it. Sending a message
 is not a hard mid-turn interrupt. The current high-level API can stop future
 scheduling but cannot guarantee immediate interruption of a running turn.
 
-Use a recurring heartbeat only when the user explicitly requests monitoring
-after the Manager turn ends. Create/update it with native `automation_update`,
-targeting the Manager thread, and stop it when the Dispatch becomes terminal.
+Every Manager entrypoint must acquire `manager-lease.json` before any
+wait/read/send/write operation and release it in `finally`. A live lease held by
+another owner means this run skips quietly; an expired lease may be recovered.
+
+For continued monitoring, create/update a standalone cron automation with
+native `automation_update`, bound to the exact Base Graph saved Project and
+Dispatch root. It is the default for continued monitoring and must not target
+the requester task. Use the native cron fields `kind=cron`, exact `projectId`,
+`executionEnvironment=local`, `destination=local`, and an internal recurrence;
+preserve the selected model/reasoning settings. Set
+`notificationPolicy=failed_runs_only` so ordinary successful polls remain
+quiet. The logical Manager sends a one-time requester message only for attention or terminal
+outcomes. It must perform terminal cleanup by deleting or disabling
+its automation. It must not create a user-visible Manager task unless the user
+chose `VISIBLE_SESSION`.
 
 ## 6. Review, Rework, and Approval
 
@@ -258,6 +297,8 @@ is the reconnect fallback and the generated HTML remains a readable static
 snapshot when the server is unavailable. It must show PDC state and native
 Codex state separately. A display/runtime failure never blocks dispatch or
 Review.
+The Manager panel also shows logical runtime mode and state so background
+monitoring remains observable without exposing another task.
 
 HTML is the default display. Do not generate SVG/PNG on every revision; render
 an image only when the user asks for an inline/exported artifact or when HTML
@@ -303,6 +344,8 @@ Dispatch completes after delivery. Awaited Dispatch completes after requested
 results are returned. Managed Development completes only when every required
 work item is `APPROVED`, the final cross-repository check passes, generated views
 match the manifest revision, and lifecycle actions requested by policy succeed.
+At terminal state, mark Manager runtime `TERMINAL` and stop/delete any background
+automation before reporting closeout.
 
 Report the outcome, approved/blocked work, Review findings, verification evidence,
 and current in-window status view. Do not claim hard interruption, approval, or

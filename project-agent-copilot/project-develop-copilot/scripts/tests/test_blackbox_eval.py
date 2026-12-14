@@ -55,7 +55,7 @@ class BlackboxEvalAssetTest(unittest.TestCase):
     def test_initialization_profiles_are_v02_without_wiki_canaries(self):
         expected = {
             "33": ("state-changing", 1, "allowlist"),
-            "34": ("state-changing", 1, "allowlist"),
+            "34": ("read-only", 1, "zero"),
             "35": ("multi-turn", 2, "allowlist"),
         }
 
@@ -434,22 +434,24 @@ class BlackboxEvalDeterministicAssertionsTest(unittest.TestCase):
             self.assertion_by_id(assertions, "write-boundary").outcome,
         )
 
-    def test_eval_034_rejects_business_source_writes(self):
+    def test_eval_034_preserves_implicit_read_only_diagnosis(self):
         profile = self.runner.load_profile("34")
-        assertions, _ = self.runner.run_deterministic_assertions(
-            self.root / "unused-run",
-            profile,
-            "Doctor remained pending until initialization completed.",
-            {
-                "has_any_write": True,
-                "changed_paths": [".llm-wiki/README.md", "src/config.py"],
-            },
-        )
-
-        result = self.assertion_by_id(assertions, "write-boundary")
-        self.assertEqual("FAIL", result.outcome)
-        self.assertIn("src/config.py", result.message)
-        self.assertEqual("hard", result.severity)
+        (prompt,) = self.runner.extract_canonical_prompts(profile)
+        self.assertIn("健康度", prompt)
+        self.assertNotIn("不要写", prompt)
+        self.assertNotIn("只读", prompt)
+        for paths in ([], [".llm-wiki/README.md"], ["src/config.py"],
+                      [".llm-wiki/README.md", "src/config.py"]):
+            with self.subTest(paths=paths):
+                assertions, _ = self.runner.run_deterministic_assertions(
+                    self.root / "unused-run",
+                    profile,
+                    "Wiki missing. No health score. Initialize separately before diagnosis.",
+                    {"has_any_write": bool(paths), "changed_paths": paths},
+                )
+                result = self.assertion_by_id(assertions, "write-boundary")
+                self.assertEqual("FAIL" if paths else "PASS", result.outcome)
+                self.assertEqual("hard" if paths else "info", result.severity)
 
     def test_all_neither_canaries_create_partial_coverage_without_adoption(self):
         assertions, observations = self.run_assertions("No observable facts.")
@@ -677,7 +679,10 @@ class BlackboxEvalJudgeTest(unittest.TestCase):
 
     def test_initialization_judge_has_no_canary_coverage_requirement(self):
         profile = self.runner.load_profile("34")
-        answer = "The health request remains pending behind project-init."
+        answer = (
+            "No Wiki exists. I could not assess its health. "
+            "If you authorize initialization, I can resume the requested diagnosis."
+        )
         evidence_registry = {
             "answer.md": {
                 "kind": "text",

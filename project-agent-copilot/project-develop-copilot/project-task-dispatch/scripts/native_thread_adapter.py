@@ -10,6 +10,71 @@ from typing import Any, Iterable, Mapping
 
 
 MAX_WAIT_TARGETS = 8
+MANAGER_RUNTIME_MODES = frozenset({"INLINE", "BACKGROUND_AUTOMATION", "VISIBLE_SESSION"})
+
+
+def select_manager_runtime(
+    *,
+    continued_monitoring: bool,
+    background_supported: bool,
+    visible_requested: bool = False,
+) -> str:
+    """Choose where the logical Manager runs without hijacking the requester task."""
+    if visible_requested:
+        return "VISIBLE_SESSION"
+    if not continued_monitoring:
+        return "INLINE"
+    if background_supported:
+        return "BACKGROUND_AUTOMATION"
+    return "USER_DECISION_REQUIRED"
+
+
+def build_background_automation_plan(
+    *,
+    dispatch_root: str,
+    dispatch_id: str,
+    project_id: str,
+    prompt: str,
+    model: str,
+    reasoning_effort: str,
+    interval_minutes: int = 5,
+) -> dict[str, Any]:
+    """Build the actual standalone cron request, never a task heartbeat."""
+    for value, name in (
+        (dispatch_root, "dispatch_root"),
+        (dispatch_id, "dispatch_id"),
+        (project_id, "project_id"),
+        (prompt, "prompt"),
+        (model, "model"),
+        (reasoning_effort, "reasoning_effort"),
+    ):
+        if not isinstance(value, str) or not value.strip():
+            raise ValueError(f"{name} must be a non-empty string")
+    if reasoning_effort not in {"none", "minimal", "low", "medium", "high", "xhigh", "max", "ultra"}:
+        raise ValueError("reasoning_effort is unsupported")
+    if type(interval_minutes) is not int or not 1 <= interval_minutes <= 59:
+        raise ValueError("interval_minutes must be between 1 and 59")
+    return {
+        "runtimeMode": "BACKGROUND_AUTOMATION",
+        "automationRequest": {
+            "mode": "create",
+            "kind": "cron",
+            "name": f"PDC Manager {dispatch_id}",
+            "prompt": (
+                f"Continue PDC Managed Development dispatch {dispatch_id}. "
+                f"The durable control plane is {dispatch_root}. "
+                f"{prompt.strip()}"
+            ),
+            "rrule": f"FREQ=MINUTELY;INTERVAL={interval_minutes}",
+            "status": "ACTIVE",
+            "projectId": project_id,
+            "executionEnvironment": "local",
+            "destination": "local",
+            "model": model,
+            "reasoningEffort": reasoning_effort,
+            "notificationPolicy": "failed_runs_only",
+        },
+    }
 
 
 def build_create_request(session: Mapping[str, Any], prompt: str, *, model: str | None = None, thinking: str | None = None) -> dict[str, Any]:

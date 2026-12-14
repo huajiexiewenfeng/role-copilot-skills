@@ -8,10 +8,14 @@
 | Dispatch, Project Session, work item, dependency, acceptance, finding, approval | `manifest.json` |
 | branch, HEAD, dirty state, diff, tests | Git/filesystem evidence |
 | wait cursor and last native observation | `runtime-cache.json` |
+| active Manager writer ownership | `manager-lease.json` lease token |
 
-The Manager Session is the only writer of the PDC management directory. Worker
-and Reviewer Sessions communicate only through native commentary/final and
-Manager messages. The directory is not a queue.
+The logical Manager is the only writer of the PDC management directory. Every
+inline, background, or visible execution must first acquire `manager-lease.json`.
+Only the lease holder may call Worker wait/read/send operations or mutate
+runtime cache, manifest, findings, and generated views. Worker and Reviewer
+Sessions communicate only through native commentary/final and Manager messages.
+The directory is not a queue.
 
 ## Registry and identity
 

@@ -15,6 +15,7 @@ class ProjectTaskDispatchIntegrationContractTest(unittest.TestCase):
         child = SKILL_ROOT / "project-task-dispatch"
         required = {
             "SKILL.md",
+            "agents/openai.yaml",
             "templates/shared-baseline.md",
             "templates/project-task-spec.md",
             "templates/handoff.md",
@@ -34,6 +35,7 @@ class ProjectTaskDispatchIntegrationContractTest(unittest.TestCase):
             "scripts/legacy_receipt.py",
             "scripts/manifest_v2.py",
             "scripts/native_thread_adapter.py",
+            "scripts/manager_lease.py",
             "scripts/status_view.py",
             "scripts/dashboard_view.py",
             "scripts/dashboard_runtime.py",
@@ -44,6 +46,7 @@ class ProjectTaskDispatchIntegrationContractTest(unittest.TestCase):
             "tests/test_legacy_receipt_v2.py",
             "tests/test_manifest_v2.py",
             "tests/test_native_thread_adapter.py",
+            "tests/test_manager_lease.py",
             "tests/test_scheduler.py",
             "tests/test_status_view.py",
             "tests/test_dashboard_view.py",
@@ -62,18 +65,28 @@ class ProjectTaskDispatchIntegrationContractTest(unittest.TestCase):
         }
         self.assertSetEqual(actual, required)
 
-    def test_parent_router_proactively_offers_dispatch_and_development_modes(self):
+    def test_parent_preserves_owner_and_requires_explicit_dispatch_selection(self):
         router = read(SKILL_ROOT / "SKILL.md")
+        ownership = router.split("## Orchestration Ownership\n", 1)[1].split("\n## ", 1)[0]
         for token in (
-            "`project-task-dispatch`",
-            "Dispatch mode",
-            "Development mode",
-            "stable design",
-            "two or more projects",
-            "one batch confirmation",
+            "Manager retains member creation, scheduling, rework",
+            "preserve its manifest and logical Manager",
+            "requires the user to select that skill by name",
+            "Generic dispatch/cross-project wording",
+            "An assigned Worker using PDC keeps its Worker role",
+            "Project-local finish/review is evidence, not team approval",
         ):
             with self.subTest(token=token):
-                self.assertIn(token, router)
+                self.assertIn(token, ownership)
+        self.assertNotIn("## Cross-Project Task Dispatch Trigger", router)
+        self.assertIn(
+            "allow_implicit_invocation: false",
+            read(SKILL_ROOT / "project-task-dispatch/agents/openai.yaml"),
+        )
+        child = read(SKILL_ROOT / "project-task-dispatch/SKILL.md")
+        for token in ("explicit delivery-only request", "use Managed Development", "Awaited Dispatch"):
+            with self.subTest(mode_contract=token):
+                self.assertIn(token, child)
 
     def test_english_and_chinese_readmes_publish_the_child_skill(self):
         for path in (

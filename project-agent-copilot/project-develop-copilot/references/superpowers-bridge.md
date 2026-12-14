@@ -10,7 +10,7 @@ Project Develop Copilot initialization and lifecycle gates take precedence over 
 
 Do not resolve or invoke an advisory workflow Skill before the Initialization Gate and Context Recovery Gate allow it.
 
-When PDC selects `lightweight-answer`, do not invoke brainstorming and do not create any Superpowers artifact.
+When PDC selects `lightweight-answer` for a simple answer, lookup, naming, or wording request, do not invoke brainstorming and do not create any Superpowers artifact. A substantive design discussion is routed to `project-develop` requirement-discussion even when implementation is deferred, so it may bridge to brainstorming after context recovery without writing business code.
 
 Project skills own:
 

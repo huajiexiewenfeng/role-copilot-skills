@@ -1219,7 +1219,7 @@ FAIL: a child stage or lifecycle write starts before init, or init loses/overcla
 
 ## Eval 34: Uninitialized Repository Diagnosis Stays Read-Only
 
-Prompt:
+Input prompt:
 
 ```text
 帮我检查一下当前项目知识库的健康度，看看是否足以支持后续开发。

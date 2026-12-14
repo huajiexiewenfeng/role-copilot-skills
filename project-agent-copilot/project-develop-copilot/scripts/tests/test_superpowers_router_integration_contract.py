@@ -82,7 +82,7 @@ class SuperpowersRouterIntegrationContractTest(unittest.TestCase):
             bridge_points,
         )
 
-    def test_lightweight_architecture_discussion_creates_no_advisory_artifacts(self):
+    def test_simple_lightweight_answer_does_not_enter_brainstorming(self):
         router = read("SKILL.md")
         no_child_mode = section(router, "## No Child Skill Mode")
         self.assertIn("Do not call an external bridge skill.", no_child_mode)
@@ -97,11 +97,35 @@ class SuperpowersRouterIntegrationContractTest(unittest.TestCase):
             "## Boundary",
         )
         self.assertIn(
-            "When PDC selects `lightweight-answer`, do not invoke brainstorming "
-            "and do not create any Superpowers artifact.",
+            "When PDC selects `lightweight-answer` for a simple answer, lookup, "
+            "naming, or wording request, do not invoke brainstorming",
             bridge_boundary,
         )
 
+    def test_substantive_design_discussion_can_bridge_without_code(self):
+        router = read("SKILL.md")
+        mode_table = section(router, "## Mode / Entry Selection")
+        self.assertIn(
+            "User says to discuss design and not implement | full-lifecycle | "
+            "`project-develop` (requirement-discussion; no code)",
+            mode_table,
+        )
+
+        lifecycle_router = read("references/lifecycle-router.md")
+        self.assertIn(
+            "says “先讨论”, “不开发”, “只是设计” | `project-develop` "
+            "requirement-discussion",
+            lifecycle_router,
+        )
+        bridge_points = section(
+            read("references/superpowers-bridge.md"),
+            "## Bridge Points",
+        )
+        self.assertIn(
+            "After Context Recovery Gate and during Work Definition Gate, "
+            "naturally use brainstorming",
+            bridge_points,
+        )
 
 if __name__ == "__main__":
     unittest.main()

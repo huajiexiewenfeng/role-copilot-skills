@@ -11,6 +11,7 @@ revision constraints are additionally enforced by `scripts/manifest_v2.py`.
 dispatches/<dispatchId>/
 ├─ manifest.json                 durable PDC authority
 ├─ runtime-cache.json            rebuildable native observations/cursors
+├─ manager-lease.json            expiring single-writer runtime ownership
 ├─ manager.md                    generated status table
 ├─ notes.md                      only human-editable control document
 ├─ project-sessions/*/session.md generated summaries
@@ -40,6 +41,18 @@ silently losing updates. UTF-8 without BOM and LF are required.
 and per-Project-Session native snapshot including thread/host, afterCursor,
 native status, latest turn/assistant phase, summary, and observation time. It may
 be deleted and reconstructed.
+
+`manager.runtime` is optional for legacy compatibility. New coordinated runs
+record `mode` (`INLINE`, `BACKGROUND_AUTOMATION`, or `VISIBLE_SESSION`), runtime
+`state`, `automationId` or visible Manager thread identity as applicable,
+`leasePath=manager-lease.json`, and `updatedAt`. Active background mode requires
+an automation ID and null Manager thread fields; active visible mode requires a
+thread/host pair and null automation ID. Monitoring policy must match placement.
+
+`manager-lease.json` is replaceable runtime coordination with schema
+`pdc-manager-lease-1.0`. It never replaces manifest authority. Acquire it before
+native observation or any control-plane write; renew long runs, release in
+`finally`, and allow takeover only after expiry.
 
 ## Lifecycle policy
 

@@ -58,6 +58,10 @@ bootstrap_handoff:
   current_gate: Initialization Gate
 ```
 
+## Branch Policy
+
+Use the shared [branch policy](../references/branch-policy.md) to report actual evidence for suggestions, changes, commits, pushes, deployment and required back-sync, keeping unknowns explicit. Preserve read-only handoff scope and existing authorization; finish does not authorize extra Git operations or deployment. Non-Git work needs no branch decision.
+
 ## Required First Check
 
 1. Resolve project root.

@@ -63,6 +63,10 @@ bootstrap_handoff:
   current_gate: Initialization Gate
 ```
 
+## Branch Policy
+
+Follow the shared [branch policy](../references/branch-policy.md) before Git development or fix writes. For a released fix, verify the deployed baseline and required back-sync; preserve unrelated dirty changes. Reuse verified decisions and existing authorization; hold only writes affected by missing baseline evidence.
+
 ## Required First Check
 
 1. Resolve project root.

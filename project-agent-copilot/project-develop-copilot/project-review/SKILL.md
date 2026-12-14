@@ -87,6 +87,10 @@ When `review_mode: quick-diff-review` is selected for a repository without `.llm
 4. Report that lifecycle and wiki integrity were not assessed.
 5. Stop after findings, open questions, verification gaps, and source-level residual risk; do not continue into the lifecycle-review workflow below.
 
+## Branch Policy
+
+For relevant Git changes, use the shared [branch policy](../references/branch-policy.md) to compare the applicable source and stage/base/target decision with actual evidence and authorization. Keep review read-only; report unknowns and distinguish suggestions, changes, commits, pushes and deployment. Non-Git and source-only review gain no unrelated branch gate.
+
 ## Required First Check
 
 1. Resolve project root.

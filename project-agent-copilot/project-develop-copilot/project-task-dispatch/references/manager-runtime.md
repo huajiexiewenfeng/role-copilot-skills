@@ -1,5 +1,29 @@
 # Manager Runtime and Native Task Adapter
 
+## Logical Manager placement
+
+The Manager is a logical role, not necessarily a Codex task. Select exactly one
+placement before Worker creation:
+
+| Placement | Rule |
+|---|---|
+| `INLINE` | Current turn can complete coordination; no recurring runtime. |
+| `BACKGROUND_AUTOMATION` | A standalone cron automation; default for continued monitoring. |
+| `VISIBLE_SESSION` | Only explicit user choice or user-approved capability fallback. |
+
+Before activating `BACKGROUND_AUTOMATION`, run a capability probe for the exact
+saved Base Graph Project, native wait/read/message access, Dispatch-root writes,
+and terminal cleanup. The automation must not create a user-visible Manager task
+and must not attach a heartbeat to the requester task. If the probe fails,
+surface the missing capability and wait for a placement decision.
+
+The executable cron request uses `kind=cron`, the exact `projectId`,
+`executionEnvironment=local`, `destination=local`, `rrule`, `status=ACTIVE`, and
+the current compatible `model` plus `reasoningEffort`. Set
+`notificationPolicy=failed_runs_only`; the Manager itself sends a single
+requester message only for attention or terminal state. Never pass a task target
+or `targetThreadId` to the recurring automation.
+
 ## Native calls
 
 | PDC operation | Codex capability |
@@ -13,22 +37,24 @@
 | lifecycle | `set_thread_pinned`, `set_thread_archived` |
 | user-requested navigation | `navigate_to_codex_page` |
 | in-window code review | `open_in_codex` branch/unstaged/staged/last-turn review |
-| explicit continued monitoring | `automation_update` heartbeat on Manager thread |
+| continued monitoring | `automation_update` standalone cron automation on the exact saved Base Graph Project |
 
 Use `scripts/native_thread_adapter.py` for deterministic request/decision
 planning. Python does not call Codex; the Manager Agent executes native tools.
 
 ## Control loop
 
-1. Load/validate manifest and load or rebuild runtime cache.
-2. Reconcile exact saved Projects, durable bindings, and Git baselines.
-3. Apply user intent, recompute dependencies, and group READY work by Project Session.
-4. Create an UNBOUND Worker or send one batch to a BOUND native-idle Worker.
-5. Wait in groups of at most eight for 30–60 seconds; store cursors.
-6. Deep-read completed/attention/error Sessions; classify delivery/blocker.
-7. Review SUBMITTED items, send findings or approve, unlock dependencies, repeat.
-8. Regenerate view only on meaningful business/native changes.
-9. After all required approvals, run the final cross-repository check.
+1. Load/validate manifest and runtime cache without mutating either.
+2. Acquire the `manager-lease.json` single-writer lease before any wait/read/send/write operation.
+3. Reconcile exact saved Projects, durable bindings, and Git baselines.
+4. Apply user intent, recompute dependencies, and group READY work by Project Session.
+5. Create an UNBOUND Worker or send one batch to a BOUND native-idle Worker.
+6. Wait in groups of at most eight for 30–60 seconds; store cursors.
+7. Deep-read completed/attention/error Sessions; classify delivery/blocker.
+8. Review SUBMITTED items, send findings or approve, unlock dependencies, repeat.
+9. Regenerate view only on meaningful business/native changes.
+10. After all required approvals, run the final cross-repository check and terminal cleanup.
+11. Release the lease in `finally`; a competing live owner causes a quiet skip.
 
 ## HTML dashboard runtime
 
@@ -83,8 +109,19 @@ Do not pin, unpin, or archive Project Sessions automatically. Creation,
 approval, and Dispatch close leave native pin/archive state untouched. Execute
 `set_thread_pinned` or `set_thread_archived` only after an explicit user request
 for that action. Archive is not cancel, and CLOSED is independent from native
-pin/archive state. Use heartbeat only after explicit user request for continued
-monitoring, manage it with `automation_update`, and stop it at terminal state.
+pin/archive state.
+
+Continued monitoring uses `BACKGROUND_AUTOMATION` by default. Persist its
+`automationId`, keep Manager thread identifiers null, and send user-visible
+notifications only for attention, unrecoverable failure, or terminal outcome.
+Normal polling, unchanged snapshots, and lease contention are quiet. A visible
+Manager Session requires explicit selection; it is not the automatic fallback.
+
+The runtime file `manager-lease.json` contains the dispatch identity, owner ID,
+lease token, acquisition time, and expiry. Use `scripts/manager_lease.py` for
+atomic acquire/renew/release. Only the holder may observe Workers or mutate the
+control plane. The lease is replaceable coordination state, not manifest
+authority. Expired leases may be taken over; a live lease may not be stolen.
 
 `send_message_to_thread` controls future work and requests rework but is not a
 guaranteed mid-turn interrupt. State this limitation accurately.

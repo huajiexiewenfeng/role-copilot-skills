@@ -4,6 +4,12 @@ The lifecycle router is the natural entry point for Project Develop Copilot. It 
 
 The router does not solve the whole task by itself. It preserves lifecycle continuity.
 
+## Preserve Orchestration Before Routing
+
+Apply the root skill's Orchestration Ownership check before the decision tree or lifecycle writes. Recover the existing assignment's workflow, owner identity, verified state reference, role, and scope from authorized context. Keep one scheduling/final-acceptance owner per assignment; PDC project-local lifecycle records may coexist as execution evidence, not a second team control plane.
+
+Manager-owned work uses PDC stages within its existing delegation contract. An existing user-authorized PDC Dispatch resumes its own manifest and logical Manager. With no established owner, ordinary project stages remain naturally routable, but a new `task-dispatch` or `project-task-dispatch` workflow requires explicit user selection of that named skill. "继续", cross-project wording, and reading a skill for review are not new dispatch activation. Resolve overlapping ownership before creating tasks, manifests, or timers; do not infer a cross-runtime handover.
+
 ## Routing Principle
 
 ```text
@@ -66,7 +72,7 @@ After the routing decision selects a business-project stage, resolve the project
 | asks to register, maintain, or pin a cross-project relationship or integration point | `project-maintain` | Project Graph maintenance; manual edges default to `draft` unless verified in-session. |
 | asks for large-scope requirement discussion across services | Base overview -> `project-query` | If Base is discoverable, read `overview.md` and `project-catalog.md` first; otherwise degrade to project-local graph. |
 | asks to explain project design, README, reference, or skill | lightweight-answer | Upgrade only if the user asks to save or edit. |
-| says “先讨论”, “不开发”, “只是设计” | lightweight-answer | Respect discussion boundary. |
+| says “先讨论”, “不开发”, “只是设计” | `project-develop` requirement-discussion | Discuss substantive requirements/design without writing business code; use lightweight-answer only for simple explanations or naming/wording. |
 | asks to initialize, create, adopt, or refresh a Base Graph repository, graph-base repo, base-project-graph, platform graph catalog, or platform overview repo | `project-base-init` | Dedicated Base Graph bootstrap; do not route to ordinary business `project-init`. |
 | asks init/adopt/refresh project context | `project-init` | Create or refresh `.llm-wiki`. |
 | actively asks to scan/list scattered project documents only | `project-docs-organize` scan | Zero writes; Scan Guard precedes initialization and lifecycle state. |
@@ -142,7 +148,7 @@ After the decision tree identifies a route, treat that route as `pending_primary
 | Ambiguous request | Route | Why |
 |---|---|---|
 | "What does the wiki say about login?" | `project-query` | Reads project evidence but does not change lifecycle state. |
-| "Discuss the login approach first, do not implement" | lightweight-answer or `project-query` | Respect the no-write/no-implementation boundary; use query only if wiki evidence is needed. |
+| "Discuss the login approach first, do not implement" | `project-develop` requirement-discussion or `project-query` | Use requirement-discussion for substantive tradeoffs and acceptance; use query only when project evidence is needed. Do not write business code. |
 | "Start developing login" | `project-develop` | User asks to change requirement/implementation state. |
 | "Refresh dashboard" | dashboard-refresh via `project-query` | Visible projection update only; does not imply finish. |
 | "Finish this and update dashboard" | `project-finish` | Completion/status change requires verification and Flow Record update before projection. |
@@ -260,6 +266,7 @@ Routing record is a decision trace, not a chain-of-thought log. Keep it short an
 
 When the user says continue, resume, previous, 上次, 刚刚, or next step:
 
+0. Recover orchestration context first. Continue an established authorized workflow without requiring its skill name again, and do not replace its owner with this router. If ownership is ambiguous, keep read-only progress available and resolve it before conflicting actions.
 1. Check active Change Briefs.
 2. Check active Bug Briefs.
 3. Check working-context pages.
@@ -292,6 +299,7 @@ Context Handoff:
 - user_intent:
 - active_sources:
 - active_scope:
+- orchestration_context: <when established: workflow, owner identity, verified state reference, current role, assigned scope, delivery destination>
 - read_only_scope:
 - candidate_scope:
 - excluded_scope:

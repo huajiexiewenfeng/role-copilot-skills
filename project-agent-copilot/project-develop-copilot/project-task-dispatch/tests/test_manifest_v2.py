@@ -17,6 +17,106 @@ class ManifestV2Test(unittest.TestCase):
     def test_accepts_valid_manifest(self) -> None:
         self.assertEqual(manifest_v2.validate_manifest(make_manifest())["schemaVersion"], "2.0")
 
+    def test_accepts_all_manager_runtime_modes_and_new_monitoring_policies(self) -> None:
+        cases = (
+            (
+                "INLINE",
+                "attached",
+                {"automationId": None, "managerThreadId": None, "managerHostId": None},
+            ),
+            (
+                "BACKGROUND_AUTOMATION",
+                "background-automation",
+                {"automationId": "pdc-D-test-001", "managerThreadId": None, "managerHostId": None},
+            ),
+            (
+                "VISIBLE_SESSION",
+                "visible-manager",
+                {"automationId": None, "managerThreadId": "manager-visible", "managerHostId": "local"},
+            ),
+        )
+        for mode, monitoring, identities in cases:
+            with self.subTest(mode=mode):
+                manifest = make_manifest()
+                manifest["policies"]["monitoring"] = monitoring
+                manifest["manager"]["runtime"] = {
+                    "mode": mode,
+                    "state": "ACTIVE",
+                    **identities,
+                    "leasePath": "manager-lease.json",
+                    "updatedAt": NOW,
+                }
+                manifest_v2.validate_manifest(manifest)
+
+    def test_rejects_invalid_active_manager_runtime_bindings(self) -> None:
+        background = make_manifest()
+        background["policies"]["monitoring"] = "background-automation"
+        background["manager"]["runtime"] = {
+            "mode": "BACKGROUND_AUTOMATION",
+            "state": "ACTIVE",
+            "automationId": None,
+            "managerThreadId": None,
+            "managerHostId": None,
+            "leasePath": "manager-lease.json",
+            "updatedAt": NOW,
+        }
+        with self.assertRaisesRegex(ValueError, "automationId"):
+            manifest_v2.validate_manifest(background)
+
+        visible = make_manifest()
+        visible["policies"]["monitoring"] = "visible-manager"
+        visible["manager"]["runtime"] = {
+            "mode": "VISIBLE_SESSION",
+            "state": "ACTIVE",
+            "automationId": None,
+            "managerThreadId": None,
+            "managerHostId": None,
+            "leasePath": "manager-lease.json",
+            "updatedAt": NOW,
+        }
+        with self.assertRaisesRegex(ValueError, "managerThreadId"):
+            manifest_v2.validate_manifest(visible)
+
+        attached = make_manifest()
+        attached["manager"]["runtime"] = {
+            "mode": "INLINE",
+            "state": "ACTIVE",
+            "automationId": "must-not-exist",
+            "managerThreadId": None,
+            "managerHostId": None,
+            "leasePath": "manager-lease.json",
+            "updatedAt": NOW,
+        }
+        with self.assertRaisesRegex(ValueError, "automationId"):
+            manifest_v2.validate_manifest(attached)
+
+    def test_rejects_runtime_policy_mismatch_and_unsafe_lease_path(self) -> None:
+        mismatch = make_manifest()
+        mismatch["manager"]["runtime"] = {
+            "mode": "BACKGROUND_AUTOMATION",
+            "state": "ACTIVE",
+            "automationId": "pdc-D-test-001",
+            "managerThreadId": None,
+            "managerHostId": None,
+            "leasePath": "manager-lease.json",
+            "updatedAt": NOW,
+        }
+        with self.assertRaisesRegex(ValueError, "policies.monitoring"):
+            manifest_v2.validate_manifest(mismatch)
+
+        unsafe = make_manifest()
+        unsafe["manager"]["runtime"] = {
+            "mode": "INLINE",
+            "state": "ACTIVE",
+            "automationId": None,
+            "managerThreadId": None,
+            "managerHostId": None,
+            "leasePath": "../manager-lease.json",
+            "updatedAt": NOW,
+        }
+        with self.assertRaisesRegex(ValueError, "leasePath"):
+            manifest_v2.validate_manifest(unsafe)
+
     def test_rejects_duplicate_and_dangling_ids(self) -> None:
         duplicate = make_manifest()
         duplicate["workItems"].append(copy.deepcopy(duplicate["workItems"][0]))

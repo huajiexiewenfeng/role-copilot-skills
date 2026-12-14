@@ -14,6 +14,63 @@ from v2_fixture import make_manifest, session
 
 
 class NativeThreadAdapterTest(unittest.TestCase):
+    def test_manager_runtime_defaults_to_background_for_continued_monitoring(self) -> None:
+        self.assertEqual(
+            adapter.select_manager_runtime(
+                continued_monitoring=True,
+                background_supported=True,
+            ),
+            "BACKGROUND_AUTOMATION",
+        )
+        self.assertEqual(
+            adapter.select_manager_runtime(
+                continued_monitoring=False,
+                background_supported=True,
+            ),
+            "INLINE",
+        )
+
+    def test_visible_manager_is_explicit_and_unsupported_background_needs_decision(self) -> None:
+        self.assertEqual(
+            adapter.select_manager_runtime(
+                continued_monitoring=True,
+                background_supported=True,
+                visible_requested=True,
+            ),
+            "VISIBLE_SESSION",
+        )
+        self.assertEqual(
+            adapter.select_manager_runtime(
+                continued_monitoring=True,
+                background_supported=False,
+            ),
+            "USER_DECISION_REQUIRED",
+        )
+
+    def test_background_plan_is_standalone_and_never_targets_requester_thread(self) -> None:
+        plan = adapter.build_background_automation_plan(
+            dispatch_root="D:/pdc/dispatches/D-001",
+            dispatch_id="D-001",
+            project_id="project-base",
+            prompt="Continue managed monitoring.",
+            model="gpt-5.6-terra",
+            reasoning_effort="high",
+        )
+        self.assertEqual(plan["runtimeMode"], "BACKGROUND_AUTOMATION")
+        request = plan["automationRequest"]
+        self.assertEqual(request["kind"], "cron")
+        self.assertEqual(request["projectId"], "project-base")
+        self.assertEqual(request["executionEnvironment"], "local")
+        self.assertEqual(request["destination"], "local")
+        self.assertEqual(request["notificationPolicy"], "failed_runs_only")
+        self.assertEqual(request["model"], "gpt-5.6-terra")
+        self.assertEqual(request["reasoningEffort"], "high")
+        self.assertIn("D-001", request["prompt"])
+        self.assertIn("D:/pdc/dispatches/D-001", request["prompt"])
+        self.assertNotIn("threadId", str(plan))
+        self.assertNotIn("hostId", str(plan))
+        self.assertNotIn("heartbeat", str(plan).lower())
+
     def test_create_uses_exact_project_local_title_and_omits_model_defaults(self) -> None:
         target = session("PS-new", "repo-a", "project-a", "feature/a", binding="UNBOUND")
         request = adapter.build_create_request(target, "work")

@@ -17,6 +17,30 @@ from v2_fixture import make_dashboard_canary_cache, make_dashboard_canary_manife
 
 
 class DashboardViewTest(unittest.TestCase):
+    def test_snapshot_and_html_show_logical_manager_runtime(self) -> None:
+        manifest = make_manifest()
+        manifest["policies"]["monitoring"] = "background-automation"
+        manifest["manager"]["runtime"] = {
+            "mode": "BACKGROUND_AUTOMATION",
+            "state": "ACTIVE",
+            "automationId": "pdc-D-test-001",
+            "managerThreadId": None,
+            "managerHostId": None,
+            "leasePath": "manager-lease.json",
+            "updatedAt": manifest["updatedAt"],
+        }
+        snapshot = dashboard_view.build_dashboard_snapshot(manifest)
+        self.assertEqual(snapshot["manager"]["runtimeMode"], "BACKGROUND_AUTOMATION")
+        self.assertEqual(snapshot["manager"]["runtimeState"], "ACTIVE")
+        rendered = dashboard_view.render_dashboard_html(snapshot)
+        self.assertIn("BACKGROUND_AUTOMATION · ACTIVE", rendered)
+        self.assertIn('id="manager-runtime"', rendered)
+
+    def test_legacy_manifest_gets_compatible_inline_runtime_projection(self) -> None:
+        snapshot = dashboard_view.build_dashboard_snapshot(make_manifest())
+        self.assertEqual(snapshot["manager"]["runtimeMode"], "INLINE")
+        self.assertEqual(snapshot["manager"]["runtimeState"], "ACTIVE")
+
     def test_snapshot_keeps_native_and_pdc_state_separate(self) -> None:
         manifest = make_manifest()
         cache = {

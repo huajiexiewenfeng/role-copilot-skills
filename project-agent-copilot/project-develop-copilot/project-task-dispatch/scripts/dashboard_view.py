@@ -40,7 +40,7 @@ function card(s,changed){const a=document.createElement("article");a.className="
  const dl=document.createElement("dl");dl.className="facts";fact(dl,"Project",s.projectId);fact(dl,"分支",s.expectedBranch);fact(dl,"批次/尝试",s.batch+" / "+s.attempt);fact(dl,"验收",s.acceptancePassed+" / "+s.acceptanceTotal);fact(dl,"Finding",String(s.openFindings));fact(dl,"下一动作",s.nextAction);a.append(dl);
  const p=document.createElement("div");p.className="progress";const fill=document.createElement("span");fill.style.width=(s.acceptanceTotal?Math.round(100*s.acceptancePassed/s.acceptanceTotal):0)+"%";p.append(fill);a.append(p);
  const attempts=text("div","", "attempts");attempts.append(text("strong","最近判断："));attempts.append(document.createTextNode(s.lastDecision));a.append(attempts);return a}
-function render(s,changed=[]){revision=s.revision;terminal=s.status==="CLOSED";document.body.dataset.revision=revision;$("#revision").textContent="Revision "+revision;$("#dispatch-status").textContent=s.status;$("#gate").textContent=s.manager.currentGate;$("#next-action").textContent=s.manager.nextAction;$("#updated-at").textContent=s.updatedAt;
+function render(s,changed=[]){revision=s.revision;terminal=s.status==="CLOSED";document.body.dataset.revision=revision;$("#revision").textContent="Revision "+revision;$("#dispatch-status").textContent=s.status;$("#manager-runtime").textContent=s.manager.runtimeMode+" · "+s.manager.runtimeState;$("#gate").textContent=s.manager.currentGate;$("#next-action").textContent=s.manager.nextAction;$("#updated-at").textContent=s.updatedAt;
  const cards=$("#sessions");cards.replaceChildren(...s.sessions.map(x=>card(x,changed.includes(x.projectSessionKey))));$("#final-state").textContent=s.finalReview.label;$("#final-detail").textContent=s.finalReview.detail;
  const list=$("#timeline-list");list.replaceChildren(...s.timeline.map(e=>{const li=text("li",e.at+" · "+e.label);return li}));}
 async function refresh(changed=[]){try{const r=await fetch("/api/snapshot",{cache:"no-store"});if(!r.ok)throw Error(r.status);const s=await r.json();if(s.revision>=revision)render(s,changed);const ack={type:"revision-applied",revision:s.revision,visible:document.visibilityState==="visible"};if(channel&&channel.readyState===WebSocket.OPEN)channel.send(JSON.stringify(ack));else await fetch("/api/ack",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(ack)});status("connected","已连接 · Revision "+revision);retry=1000}catch(_){status("reconnecting","静态快照 · 正在重连")}}
@@ -154,6 +154,13 @@ def build_dashboard_snapshot(
         ({"at": task["lastTransition"]["at"], "label": f"{task['taskId']} · {task['lastTransition']['reason']}"}
          for task in manifest["workItems"]), key=lambda item: item["at"], reverse=True
     )[:20]
+    runtime = manifest["manager"].get("runtime")
+    if runtime is None:
+        runtime_mode = "VISIBLE_SESSION" if manifest["policies"]["monitoring"] == "heartbeat" else "INLINE"
+        runtime_state = "TERMINAL" if manifest["status"] in {"APPROVED", "CLOSED"} else "ACTIVE"
+    else:
+        runtime_mode = runtime["mode"]
+        runtime_state = runtime["state"]
     return {
         "schemaVersion": "pdc-dashboard-2.0",
         "dispatchId": manifest["dispatchId"],
@@ -161,6 +168,8 @@ def build_dashboard_snapshot(
         "status": manifest["status"],
         "updatedAt": manifest["updatedAt"],
         "manager": {
+            "runtimeMode": runtime_mode,
+            "runtimeState": runtime_state,
             "currentGate": active["pdcLabel"] if active else "跨仓库最终复核",
             "nextAction": active["nextAction"] if active else "完成 Dispatch closeout",
         },
@@ -194,7 +203,7 @@ def render_dashboard_html(snapshot: Mapping[str, Any]) -> str:
 <title>PDC Dispatch {html.escape(str(snapshot['dispatchId']))}</title><link rel="stylesheet" href="/assets/dashboard.css"></head>
 <body data-revision="{int(snapshot['revision'])}"><main class="shell">
 <header class="bar"><h1>PDC 任务分发实时看板</h1><div id="connection" class="connection"><i class="dot"></i><span>静态快照</span></div></header>
-<section class="panel manager"><div><div class="eyebrow">Manager</div><div class="value">{html.escape(str(snapshot['dispatchId']))}</div><div class="sub"><span id="dispatch-status">{html.escape(str(snapshot['status']))}</span> · <span id="revision">Revision {int(snapshot['revision'])}</span></div></div><div><div class="eyebrow">当前 Gate</div><div id="gate" class="value">{html.escape(str(snapshot['manager']['currentGate']))}</div></div><div><div class="eyebrow">下一动作</div><div id="next-action" class="value">{html.escape(str(snapshot['manager']['nextAction']))}</div></div></section>
+<section class="panel manager"><div><div class="eyebrow">Manager</div><div class="value">{html.escape(str(snapshot['dispatchId']))}</div><div class="sub"><span id="manager-runtime">{html.escape(str(snapshot['manager']['runtimeMode']))} · {html.escape(str(snapshot['manager']['runtimeState']))}</span><br><span id="dispatch-status">{html.escape(str(snapshot['status']))}</span> · <span id="revision">Revision {int(snapshot['revision'])}</span></div></div><div><div class="eyebrow">当前 Gate</div><div id="gate" class="value">{html.escape(str(snapshot['manager']['currentGate']))}</div></div><div><div class="eyebrow">下一动作</div><div id="next-action" class="value">{html.escape(str(snapshot['manager']['nextAction']))}</div></div></section>
 <div class="flow-line"></div><section id="sessions" class="sessions">{_static_cards(snapshot)}</section><div class="flow-line"></div>
 <section class="panel final"><div class="eyebrow">Manager 最终复核</div><div id="final-state" class="value">{html.escape(str(snapshot['finalReview']['label']))}</div><div id="final-detail" class="sub">{html.escape(str(snapshot['finalReview']['detail']))}</div></section>
 <section class="panel timeline"><h2>最近状态变化</h2><ol id="timeline-list">{''.join(f'<li>{html.escape(str(item["at"]))} · {html.escape(str(item["label"]))}</li>' for item in snapshot['timeline'])}</ol></section>

@@ -22,8 +22,32 @@
         "repositoryIds": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"$ref": "#/$defs/stableId"}}
       }
     },
-    "manager": {"type": "object"},
-    "policies": {"type": "object"},
+    "manager": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["baseGraphRoot", "threadId", "hostId", "projectId"],
+      "properties": {
+        "baseGraphRoot": {"$ref": "#/$defs/path"},
+        "threadId": {"type": ["string", "null"]},
+        "hostId": {"type": ["string", "null"]},
+        "projectId": {"type": ["string", "null"]},
+        "runtime": {"oneOf": [{"$ref": "#/$defs/managerRuntime"}, {"type": "null"}]}
+      }
+    },
+    "policies": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["environment", "singleWriterPerProject", "monitoring", "pin", "archive", "review", "approvalAuthority"],
+      "properties": {
+        "environment": {"const": "local"},
+        "singleWriterPerProject": {"const": true},
+        "monitoring": {"enum": ["attached", "heartbeat", "background-automation", "visible-manager"]},
+        "pin": {"enum": ["explicit-only", "active-unapproved"]},
+        "archive": {"enum": ["explicit-only", "canary-dispatch-close"]},
+        "review": {"enum": ["manager-direct", "risk-based-independent", "always-independent"]},
+        "approvalAuthority": {"enum": ["manager", "user", "mixed"]}
+      }
+    },
     "contract": {
       "type": "object",
       "required": ["currentRevision", "sharedBaseline", "updatedAt"],
@@ -44,10 +68,64 @@
     "createdAt": {"$ref": "#/$defs/timestamp"},
     "updatedAt": {"$ref": "#/$defs/timestamp"}
   },
+  "allOf": [
+    {
+      "if": {"properties": {"manager": {"required": ["runtime"], "properties": {"runtime": {"type": "object", "required": ["mode"], "properties": {"mode": {"const": "INLINE"}}}}}}},
+      "then": {"properties": {"policies": {"properties": {"monitoring": {"const": "attached"}}}}}
+    },
+    {
+      "if": {"properties": {"manager": {"required": ["runtime"], "properties": {"runtime": {"type": "object", "required": ["mode"], "properties": {"mode": {"const": "BACKGROUND_AUTOMATION"}}}}}}},
+      "then": {"properties": {"policies": {"properties": {"monitoring": {"const": "background-automation"}}}}}
+    },
+    {
+      "if": {"properties": {"manager": {"required": ["runtime"], "properties": {"runtime": {"type": "object", "required": ["mode"], "properties": {"mode": {"const": "VISIBLE_SESSION"}}}}}}},
+      "then": {"properties": {"policies": {"properties": {"monitoring": {"const": "visible-manager"}}}}}
+    }
+  ],
   "$defs": {
     "stableId": {"type": "string", "minLength": 2, "maxLength": 128, "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"},
     "path": {"type": "string", "minLength": 1, "maxLength": 4096},
     "timestamp": {"type": "string", "format": "date-time"},
+    "managerRuntime": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mode", "state", "automationId", "managerThreadId", "managerHostId", "leasePath", "updatedAt"],
+      "properties": {
+        "mode": {"enum": ["INLINE", "BACKGROUND_AUTOMATION", "VISIBLE_SESSION"]},
+        "state": {"enum": ["BOOTSTRAP", "ACTIVE", "PAUSED", "FAILED", "TERMINAL"]},
+        "automationId": {"type": ["string", "null"]},
+        "managerThreadId": {"type": ["string", "null"]},
+        "managerHostId": {"type": ["string", "null"]},
+        "leasePath": {"const": "manager-lease.json"},
+        "updatedAt": {"$ref": "#/$defs/timestamp"}
+      },
+      "allOf": [
+        {"anyOf": [
+          {"properties": {"managerThreadId": {"type": "null"}, "managerHostId": {"type": "null"}}},
+          {"properties": {"managerThreadId": {"type": "string", "minLength": 1}, "managerHostId": {"type": "string", "minLength": 1}}}
+        ]},
+        {
+          "if": {"properties": {"mode": {"const": "INLINE"}}, "required": ["mode"]},
+          "then": {"properties": {"automationId": {"type": "null"}, "managerThreadId": {"type": "null"}, "managerHostId": {"type": "null"}}}
+        },
+        {
+          "if": {"properties": {"mode": {"const": "BACKGROUND_AUTOMATION"}}, "required": ["mode"]},
+          "then": {"properties": {"managerThreadId": {"type": "null"}, "managerHostId": {"type": "null"}}}
+        },
+        {
+          "if": {"properties": {"mode": {"const": "VISIBLE_SESSION"}}, "required": ["mode"]},
+          "then": {"properties": {"automationId": {"type": "null"}}}
+        },
+        {
+          "if": {"properties": {"mode": {"const": "BACKGROUND_AUTOMATION"}, "state": {"const": "ACTIVE"}}, "required": ["mode", "state"]},
+          "then": {"properties": {"automationId": {"type": "string", "minLength": 1}}}
+        },
+        {
+          "if": {"properties": {"mode": {"const": "VISIBLE_SESSION"}, "state": {"const": "ACTIVE"}}, "required": ["mode", "state"]},
+          "then": {"properties": {"managerThreadId": {"type": "string", "minLength": 1}, "managerHostId": {"type": "string", "minLength": 1}}}
+        }
+      ]
+    },
     "binding": {
       "type": "object",
       "additionalProperties": false,

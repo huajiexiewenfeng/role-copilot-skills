@@ -80,6 +80,33 @@ class SkillContractTest(unittest.TestCase):
             ["uses the `prompt` field", "without `hostId`", "fork_thread", "handoff_thread", "share_thread", "identity remains threadId"],
         )
 
+    def test_continued_monitoring_uses_background_manager_not_requester_heartbeat(self) -> None:
+        self.assert_contains(
+            "SKILL.md",
+            [
+                "logical Manager", "INLINE", "BACKGROUND_AUTOMATION", "VISIBLE_SESSION",
+                "default for continued monitoring", "capability probe", "manager-lease.json",
+                "attention or terminal", "must not target the requester task",
+                "kind=cron", "notificationPolicy=failed_runs_only",
+            ],
+        )
+        self.assert_contains(
+            "references/manager-runtime.md",
+            [
+                "standalone cron automation", "exact saved Base Graph Project",
+                "single-writer lease", "before any wait/read/send/write operation",
+                "must not create a user-visible Manager task", "terminal cleanup",
+                "executionEnvironment=local", "reasoningEffort",
+            ],
+        )
+        self.assert_contains(
+            "references/task-control-plane.md",
+            ["logical Manager", "lease token", "manager-lease.json", "Only the lease holder"],
+        )
+        combined = self.read("SKILL.md") + self.read("references/manager-runtime.md")
+        self.assertNotIn("targeting the Manager thread", combined)
+        self.assertNotIn("heartbeat on Manager thread", combined)
+
     def test_management_views_use_secure_external_html_and_degrade_safely(self) -> None:
         self.assert_contains(
             "SKILL.md",
@@ -100,7 +127,7 @@ class SkillContractTest(unittest.TestCase):
             "templates/worker-initial-message.md", "templates/worker-rework-message.md", "templates/reviewer-message.md",
             "scripts/manifest_v2.py", "scripts/task_control.py", "scripts/legacy_receipt.py",
             "scripts/native_thread_adapter.py", "scripts/status_view.py", "scripts/render_status_png.mjs",
-            "scripts/dashboard_view.py", "scripts/dashboard_runtime.py",
+            "scripts/dashboard_view.py", "scripts/dashboard_runtime.py", "scripts/manager_lease.py",
             "schemas/dispatch-manifest-v2.schema.json",
         ]
         for resource in resources:
@@ -126,12 +153,14 @@ class SkillContractTest(unittest.TestCase):
         payload = json.loads(self.read("evals/evals.json"))
         self.assertEqual(payload["version"], "2.0")
         ids = {case["id"] for case in payload["evals"]}
-        self.assertEqual(ids, {f"E-{index:02d}" for index in range(1, 15)})
+        self.assertEqual(ids, {f"E-{index:02d}" for index in range(1, 18)})
         combined = json.dumps(payload, ensure_ascii=False)
         for token in (
             "same-project-multiple-work-items", "manager-recovery", "live-html-status-view",
             "no-hard-interrupt", "implicit-writable-work-is-managed",
             "explicit-delivery-only-writable-override",
+            "background-manager-main-task-independence", "explicit-visible-manager",
+            "background-manager-unavailable",
         ):
             self.assertIn(token, combined)
 
