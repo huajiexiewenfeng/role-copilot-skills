@@ -4,6 +4,8 @@
 
 [English](./README.md) | 简体中文
 
+**项目开发**　[Project Develop Copilot (PDC)](project-agent-copilot/project-develop-copilot/README.zh.md) · 查调用链、恢复项目决策、修复缺陷和验证交付。[只安装 PDC](project-agent-copilot/project-develop-copilot/README.zh.md#安装)
+
 ## 这是什么？
 
 Role Copilot Skills 是一组按企业角色组织的 Agent Copilot skills。
@@ -37,8 +39,6 @@ Role Copilot Skills 是一组按企业角色组织的 Agent Copilot skills。
 
 Role Copilot Skills 就是把这些角色工作流沉淀成可安装、可复用的 skills。
 
-其中项目开发集合承担一个特殊角色：把已有顶级 skills 和 tools 桥接进项目生命周期，同时内化轻量 project LLM Wiki 作为上下文记忆层。
-
 ## 仓库结构
 
 ```text
@@ -47,20 +47,10 @@ role-copilot-skills/
     devops-package-copilot/
   project-agent-copilot/
     project-develop-copilot/
-      project-init/
-      project-ingest/
-      project-query/
-      project-task-dispatch/
-      project-develop/
-      project-fix/
-      project-finish/
-      project-review/
-      project-maintain/
-      llm-wiki-doctor/
-      project-base-init/
-      project-graph-candidates-scan/
-      project-graph-auto-edge/
-      project-graph-human-edge/
+      SKILL.md
+      references/
+      scripts/
+      …
   hr-agent-copilot/
     hr-resume-screening-copilot/
     hr-candidate-detail-report-copilot/
@@ -68,30 +58,6 @@ role-copilot-skills/
   visual-agent-copilot/
     technical-visual-companion/
 ```
-
-当前仓库已经包含：
-
-```text
-devops-agent-copilot/
-  devops-package-copilot/
-project-agent-copilot/
-  project-develop-copilot/
-    project-init/
-    project-ingest/
-    project-task-dispatch/
-    project-develop/
-    project-fix/
-    project-finish/
-    project-review/
-hr-agent-copilot/
-  hr-resume-screening-copilot/
-  hr-candidate-detail-report-copilot/
-  hr-interview-question-generator-copilot/
-visual-agent-copilot/
-  technical-visual-companion/
-```
-
-后续会逐步补充更多角色和 skill。
 
 ## 当前 Skills
 
@@ -110,29 +76,17 @@ visual-agent-copilot/
 
 ### Project Agent Copilot
 
-[角色 README](./project-agent-copilot/README.zh.md) | [English](./project-agent-copilot/README.md)
+[Project Develop Copilot](project-agent-copilot/project-develop-copilot/README.zh.md) · [English](project-agent-copilot/project-develop-copilot/README.md) · [角色目录](project-agent-copilot/README.zh.md)
 
-| Skill | 使用场景 |
-|---|---|
-| `project-develop-copilot` | 将自然语言项目开发请求路由到合适的项目生命周期 skill。 |
-| `project-init` | 初始化或刷新项目 LLM Wiki，发现模块，并迁移旧版 `docs/ai-coding`。 |
-| `project-ingest` | 将 PRD、链接、Markdown、PDF、Word、日志、会议纪要或临时资料摄入项目 LLM Wiki。 |
-| `project-query` | 基于 `.llm-wiki`、Project Graph pin/edge/candidate 和必要源码证据回答只读项目问题。 |
-| `project-task-dispatch` | 为已确认的跨项目工作预览并分发完整的分项目任务包；默认使用 Dispatch 模式，只有 Development 模式才跟踪开发、项目内测试和本地提交。 |
-| `project-develop` | 基于受控项目上下文和需求摘要开发需求或功能。 |
-| `project-fix` | 基于受控上下文、证据、验证和 bug 摘要诊断并修复项目问题。 |
-| `project-finish` | 在验证后同步实际变更到 LLM Wiki，并准备交付说明。 |
-| `project-review` | 检查项目变更的代码风险、测试缺口、范围漂移、过期上下文和 wiki 同步。 |
-| `project-maintain` | 巡检和修复 `.llm-wiki` 结构、Project Graph 一致性、过期 candidates、cross-ref pins、registry、可见性漂移和内置 doctor 发现。 |
-| `llm-wiki-doctor` | 运行或解释 LLM Wiki Doctor 的 validate/score/report 输出，包括中文成熟度报告、空壳 wiki 识别和 Project Graph validator 发现。 |
-| `project-base-init` | 初始化或刷新独立 Base Graph 仓库，用于多项目 catalog 和 overview 协调。 |
-| `project-graph-candidates-scan` | 扫描当前项目的 Project Graph 关系候选，不写 edge 或 cross-ref pin。 |
-| `project-graph-auto-edge` | 通过 Base Graph 和源码证据把 candidate 转成供人工确认的 edge proposal。 |
-| `project-graph-human-edge` | 接受、拒绝或手动登记 Project Graph edge，并维护 `cross-refs/index.md` pin。 |
+从 `project-develop-copilot` 开始。单个会话可以查找项目依据、实现变更和验证结果。已有团队时沿用原有分工。
 
-Project Graph 维护拆成三个显式技能，方便 agent 明确调用对应阶段：先扫描 candidates，再生成 proposal，最后由人工确认或手动登记 edge。只有 `project-graph-human-edge` 写入 confirmed edge 时才维护 `cross-refs/index.md`。
-
-安装 `project-develop-copilot` 现在也会带上 `scripts/llm_wiki_doctor.py` 校验器、测试、`llm-wiki-doctor` skill 和面向业务项目的 scaffold 模板。`project-init` 会把 vendored doctor、pre-commit 配置和 CI workflow 安装到每个业务项目里，让 `validate` 在 project finish 或 PR merge 前拦截结构性 ERROR；人工诊断使用 `report` 和 `score`。详细用法见 `project-agent-copilot/project-develop-copilot/scripts/README.llm-wiki-doctor.md`。
+| 工作 | 常用入口 |
+| --- | --- |
+| 查项目与资料 | `project-query`、`project-ingest`、[project-docs-organize (v0.2.0)](https://github.com/huajiexiewenfeng/role-copilot-skills/blob/project-develop-copilot-v0.2.0/project-agent-copilot/project-develop-copilot/project-docs-organize/SKILL.md)、`project-session-extract` |
+| 实现与交付 | `project-develop`、`project-fix`、`project-review`、`project-finish` |
+| 维护项目知识 | `project-init`、`llm-wiki-doctor`、`project-maintain` |
+| 维护跨仓依赖 | `project-base-init`、`project-graph-candidates-scan`、`project-graph-auto-edge`、`project-graph-human-edge`、`project-graph-visualize` |
+| 明确指定跨项目派工 | `project-task-dispatch` 按目标选择仅投递、等待只读结果或跟进开发与验收。 |
 
 计划中的 Project skills：
 
@@ -173,11 +127,7 @@ npx skills add huajiexiewenfeng/role-copilot-skills/devops-agent-copilot/devops-
 npx skills add huajiexiewenfeng/role-copilot-skills/hr-agent-copilot/hr-resume-screening-copilot
 ```
 
-安装一个 Project skill：
-
-```bash
-npx skills add huajiexiewenfeng/role-copilot-skills/project-agent-copilot/project-develop-copilot/project-develop
-```
+安装完整的 [Project Develop Copilot](project-agent-copilot/project-develop-copilot/README.zh.md#安装)，保留子 Skill 和共享资料。
 
 安装 Visual Companion skill：
 
@@ -244,4 +194,3 @@ skill 会读取项目本地打包文档：
 第一颗已实现的 skill 是 `devops-package-copilot`。它面向已有本地打包脚本和 `docs/docker-build-*.md` 文档的企业项目，负责把自然语言打包请求转换为真实、可执行的脚本命令。
 
 后续会继续补充 CI 诊断、发布助手，以及更多角色型 Copilot skills。
-

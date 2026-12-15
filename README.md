@@ -4,6 +4,8 @@ Role-based Agent Copilot skills for enterprise team productivity.
 
 English | [简体中文](./README.zh.md)
 
+**Working on a codebase?** [Project Develop Copilot (PDC)](project-agent-copilot/project-develop-copilot/README.md) traces callers, recovers project decisions and guides a fix through verification. [Install PDC on its own](project-agent-copilot/project-develop-copilot/README.md#install)
+
 ## What Is This?
 
 Role Copilot Skills is a collection of domain-specific Agent Copilot skills.
@@ -37,8 +39,6 @@ General-purpose AI can help, but the agent needs role context:
 
 Role Copilot Skills captures those workflows as installable skills.
 
-The project development collection has a special role: it bridges existing top-level skills and tools into a project lifecycle while internalizing a lightweight project LLM Wiki for context memory.
-
 ## Repository Structure
 
 ```text
@@ -47,20 +47,10 @@ role-copilot-skills/
     devops-package-copilot/
   project-agent-copilot/
     project-develop-copilot/
-      project-init/
-      project-ingest/
-      project-query/
-      project-task-dispatch/
-      project-develop/
-      project-fix/
-      project-finish/
-      project-review/
-      project-maintain/
-      llm-wiki-doctor/
-      project-base-init/
-      project-graph-candidates-scan/
-      project-graph-auto-edge/
-      project-graph-human-edge/
+      SKILL.md
+      references/
+      scripts/
+      …
   hr-agent-copilot/
     hr-resume-screening-copilot/
     hr-candidate-detail-report-copilot/
@@ -68,30 +58,6 @@ role-copilot-skills/
   visual-agent-copilot/
     technical-visual-companion/
 ```
-
-Current repository contents:
-
-```text
-devops-agent-copilot/
-  devops-package-copilot/
-project-agent-copilot/
-  project-develop-copilot/
-    project-init/
-    project-ingest/
-    project-task-dispatch/
-    project-develop/
-    project-fix/
-    project-finish/
-    project-review/
-hr-agent-copilot/
-  hr-resume-screening-copilot/
-  hr-candidate-detail-report-copilot/
-  hr-interview-question-generator-copilot/
-visual-agent-copilot/
-  technical-visual-companion/
-```
-
-Planned role groups and skills may be added incrementally.
 
 ## Available Skills
 
@@ -110,29 +76,17 @@ Planned DevOps skills:
 
 ### Project Agent Copilot
 
-[Role README](./project-agent-copilot/README.md) | [简体中文](./project-agent-copilot/README.zh.md)
+[Project Develop Copilot](project-agent-copilot/project-develop-copilot/README.md) · [简体中文](project-agent-copilot/project-develop-copilot/README.zh.md) · [Role directory](project-agent-copilot/README.md)
 
-| Skill | Use When |
-|---|---|
-| `project-develop-copilot` | Route natural project-development requests into the right project lifecycle skill. |
-| `project-init` | Initialize or refresh project-local LLM Wiki, discover modules, and migrate legacy `docs/ai-coding`. |
-| `project-ingest` | Ingest PRDs, links, Markdown, PDF, Word, logs, meeting notes, or temporary source material into the project LLM Wiki. |
-| `project-query` | Answer read-only project questions from `.llm-wiki`, Project Graph pins/edges/candidates, and source evidence when needed. |
-| `project-task-dispatch` | Preview and distribute complete project-specific task packages for confirmed multi-project work, using Dispatch mode by default or Development mode for tracked development, tests, and local commits. |
-| `project-develop` | Develop a requirement or feature with scoped project context and requirement summaries. |
-| `project-fix` | Diagnose and fix project bugs with scoped context, evidence, verification, and bug summaries. |
-| `project-finish` | Finish verified work by syncing actual changes back to LLM Wiki and preparing handoff. |
-| `project-review` | Review project changes for code risk, test gaps, scope drift, stale context, and wiki sync. |
-| `project-maintain` | Audit and repair `.llm-wiki` structure, Project Graph consistency, stale candidates, cross-ref pins, registries, visibility drift, and bundled doctor findings. |
-| `llm-wiki-doctor` | Run or explain LLM Wiki Doctor validate/score/report output, including Chinese maturity reports, empty wiki skeleton detection, and Project Graph validator findings. |
-| `project-base-init` | Initialize or refresh an independent Base Graph repository for multi-project catalog and overview coordination. |
-| `project-graph-candidates-scan` | Scan the current project for Project Graph relationship candidates without writing edges or cross-ref pins. |
-| `project-graph-auto-edge` | Resolve candidates through Base Graph and source evidence into human-reviewable edge proposals. |
-| `project-graph-human-edge` | Accept, reject, or manually register Project Graph edges and maintain `cross-refs/index.md` pins. |
+Start with `project-develop-copilot`. One session can trace project decisions, implement a scoped change and verify the result. Existing teams keep their original ownership.
 
-Project Graph maintenance is split into three explicit skills so agents can call the intended step visibly: scan candidates, generate proposals, then let a human confirm or manually enter edges. `cross-refs/index.md` is maintained only when `project-graph-human-edge` writes a confirmed edge.
-
-Installing `project-develop-copilot` now also ships the `scripts/llm_wiki_doctor.py` validator, tests, the `llm-wiki-doctor` skill, and consuming-project scaffold templates. `project-init` installs the vendored doctor, pre-commit config, and CI workflow into each business project so `validate` can catch structural ERROR findings before project finish or PR merge. Human diagnosis can use `report` and `score`; see `project-agent-copilot/project-develop-copilot/scripts/README.llm-wiki-doctor.md`.
+| Work | Entry points |
+| --- | --- |
+| Find project evidence | `project-query`, `project-ingest`, [project-docs-organize (v0.2.0)](https://github.com/huajiexiewenfeng/role-copilot-skills/blob/project-develop-copilot-v0.2.0/project-agent-copilot/project-develop-copilot/project-docs-organize/SKILL.md), `project-session-extract` |
+| Implement and deliver | `project-develop`, `project-fix`, `project-review`, `project-finish` |
+| Maintain project knowledge | `project-init`, `llm-wiki-doctor`, `project-maintain` |
+| Map dependencies | `project-base-init`, `project-graph-candidates-scan`, `project-graph-auto-edge`, `project-graph-human-edge`, `project-graph-visualize` |
+| Explicitly distribute work | `project-task-dispatch` supports delivery only, read-only aggregation and managed development with acceptance. |
 
 Planned Project skills:
 
@@ -173,11 +127,7 @@ Install an HR skill:
 npx skills add huajiexiewenfeng/role-copilot-skills/hr-agent-copilot/hr-resume-screening-copilot
 ```
 
-Install a Project skill:
-
-```bash
-npx skills add huajiexiewenfeng/role-copilot-skills/project-agent-copilot/project-develop-copilot/project-develop
-```
+Follow the [Project Develop Copilot installation guide](project-agent-copilot/project-develop-copilot/README.md#install) to keep the child skills and shared resources together.
 
 Install the Visual Companion skill:
 
@@ -244,4 +194,3 @@ This repository is in an early stage.
 The first implemented skill is `devops-package-copilot`. It is designed to support local enterprise packaging workflows where projects already provide build scripts and `docs/docker-build-*.md` documentation.
 
 Future work may add CI diagnosis, release support, and more role groups.
-
