@@ -20,7 +20,7 @@
 
 ## 安装
 
-1. 下载 [PDC v0.3.0 独立包](https://github.com/huajiexiewenfeng/role-copilot-skills/releases/download/project-develop-copilot-v0.3.0/project-develop-copilot-v0.3.0.zip) 和 [SHA-256 校验文件](https://github.com/huajiexiewenfeng/role-copilot-skills/releases/download/project-develop-copilot-v0.3.0/project-develop-copilot-v0.3.0.zip.sha256)，核对后解压。无需下载其他角色的 Skill。
+1. 下载 [PDC v0.3.1 独立包](https://github.com/huajiexiewenfeng/role-copilot-skills/releases/download/project-develop-copilot-v0.3.1/project-develop-copilot-v0.3.1.zip) 和 [SHA-256 校验文件](https://github.com/huajiexiewenfeng/role-copilot-skills/releases/download/project-develop-copilot-v0.3.1/project-develop-copilot-v0.3.1.zip.sha256)，核对后解压。无需下载其他角色的 Skill。
 2. 把解压得到的整个 `project-develop-copilot/` 放入 `$CODEX_HOME/skills/`。如果没有设置 `CODEX_HOME`，使用用户主目录下的 `.codex/skills/`。已有同名安装时，先核对版本并备份本地修改。
 3. 新开对话，输入 `$project-develop-copilot` 检查入口。正确的目录结构如下。
 
@@ -36,7 +36,7 @@ skills/project-develop-copilot/
 
 从源码安装时，复制仓库里的 `project-agent-copilot/project-develop-copilot/` 整个目录。子 Skill 需要同一份共享资料。
 
-> **模型兼容性**　v0.3.0 适合能独立判断修改范围、执行工具并核实结果的 Codex 模型。旧模型建议先用小型修复验证只读诊断和收尾行为，必要时沿用 [v0.2.0](https://github.com/huajiexiewenfeng/role-copilot-skills/releases/tag/project-develop-copilot-v0.2.0)。本次没有逐型号验证，暂无最低模型版本结论。
+> **模型兼容性**　v0.3.1 适合能独立判断修改范围、执行工具并核实结果的 Codex 模型。旧模型建议先用小型修复验证只读诊断和收尾行为，必要时沿用 [v0.2.0](https://github.com/huajiexiewenfeng/role-copilot-skills/releases/tag/project-develop-copilot-v0.2.0)。本次没有逐型号验证，暂无最低模型版本结论。
 
 ## 第一次使用
 
@@ -97,4 +97,4 @@ skills/project-develop-copilot/
 
 ## 继续阅读
 
-[团队试用手册](USER-GUIDE.zh.md) · [项目开发指南](PROJECT-DEVELOPMENT-GUIDE.zh.md) · [技术参考与术语](REFERENCE.zh.md) · [图谱指南](PROJECT-GRAPH-GUIDE.zh.md) · [验收场景](references/acceptance-cases.md) · [升级记录](references/upgrades/README.md) · [MIT 许可](https://github.com/huajiexiewenfeng/role-copilot-skills/blob/project-develop-copilot-v0.3.0/LICENSE)
+[团队试用手册](USER-GUIDE.zh.md) · [项目开发指南](PROJECT-DEVELOPMENT-GUIDE.zh.md) · [技术参考与术语](REFERENCE.zh.md) · [图谱指南](PROJECT-GRAPH-GUIDE.zh.md) · [验收场景](references/acceptance-cases.md) · [升级记录](references/upgrades/README.md) · [MIT 许可](https://github.com/huajiexiewenfeng/role-copilot-skills/blob/project-develop-copilot-v0.3.1/LICENSE)

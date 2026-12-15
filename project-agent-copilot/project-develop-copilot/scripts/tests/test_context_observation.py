@@ -116,7 +116,10 @@ class ValidationTest(unittest.TestCase):
 class StoreTest(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory(); self.addCleanup(self.temp.cleanup)
-        self.base = Path(self.temp.name); self.root = self.base / "project"; self.root.mkdir()
+        # Match the canonical checkout binding even when Windows TEMP uses an 8.3 alias.
+        self.base = Path(self.temp.name).resolve(strict=True)
+        self.root = self.base / "project"
+        self.root.mkdir()
         self.obs = self.base / "obs"; self.evidence = self.base / "evidence"; self.trace = self.base / "trace"
         self.store = ObservationStore.create(self.obs, project_id="project:p", checkout_ref="checkout:c",
             project_root=self.root, evidence_state_dir=self.evidence, trace_dir=self.trace)

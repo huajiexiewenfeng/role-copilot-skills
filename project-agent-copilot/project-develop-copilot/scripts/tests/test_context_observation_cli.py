@@ -27,7 +27,10 @@ def fingerprints(folder):
 class ObservationCLITest(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory(); self.addCleanup(self.temp.cleanup)
-        self.base = Path(self.temp.name); self.root = self.base / "project"; self.root.mkdir()
+        # Match the canonical checkout binding even when Windows TEMP uses an 8.3 alias.
+        self.base = Path(self.temp.name).resolve(strict=True)
+        self.root = self.base / "project"
+        self.root.mkdir()
         self.obs = self.base / "obs"; self.evidence = self.base / "evidence"; self.trace = self.base / "trace"
         self.calls = []
 

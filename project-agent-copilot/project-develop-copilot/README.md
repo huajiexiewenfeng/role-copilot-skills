@@ -20,7 +20,7 @@ You can do this in a single Codex conversation. A Wiki, a team and prior knowled
 
 ## Install
 
-1. Download the [PDC v0.3.0 ZIP](https://github.com/huajiexiewenfeng/role-copilot-skills/releases/download/project-develop-copilot-v0.3.0/project-develop-copilot-v0.3.0.zip) and its [SHA-256 checksum](https://github.com/huajiexiewenfeng/role-copilot-skills/releases/download/project-develop-copilot-v0.3.0/project-develop-copilot-v0.3.0.zip.sha256). Verify the archive and extract it. The archive contains only PDC.
+1. Download the [PDC v0.3.1 ZIP](https://github.com/huajiexiewenfeng/role-copilot-skills/releases/download/project-develop-copilot-v0.3.1/project-develop-copilot-v0.3.1.zip) and its [SHA-256 checksum](https://github.com/huajiexiewenfeng/role-copilot-skills/releases/download/project-develop-copilot-v0.3.1/project-develop-copilot-v0.3.1.zip.sha256). Verify the archive and extract it. The archive contains only PDC.
 2. Place the entire `project-develop-copilot/` directory under `$CODEX_HOME/skills/`. If `CODEX_HOME` is unset, use `.codex/skills/` in your home directory. Check for an existing installation and back up local edits before replacing it.
 3. Open a new conversation and look for `$project-develop-copilot`. Check for this layout.
 
@@ -36,7 +36,7 @@ skills/project-develop-copilot/
 
 Installing from source? Copy the whole `project-agent-copilot/project-develop-copilot/` directory so the child skills can find their shared resources.
 
-> **Model compatibility** · v0.3.0 assumes a Codex model that can scope a change, use tools and verify results. For older models, try a small fix and check read-only diagnosis and completion first. [v0.2.0](https://github.com/huajiexiewenfeng/role-copilot-skills/releases/tag/project-develop-copilot-v0.2.0) remains available. No minimum model version has been established by cross-model testing.
+> **Model compatibility** · v0.3.1 assumes a Codex model that can scope a change, use tools and verify results. For older models, try a small fix and check read-only diagnosis and completion first. [v0.2.0](https://github.com/huajiexiewenfeng/role-copilot-skills/releases/tag/project-develop-copilot-v0.2.0) remains available. No minimum model version has been established by cross-model testing.
 
 ## First task
 
@@ -97,4 +97,4 @@ To find consumers of the old refund field, check existing references and inspect
 
 ## Further reading
 
-[Reference and glossary](REFERENCE.md) · [Project Graph](references/project-graph.md) · [Acceptance cases](references/acceptance-cases.md) · [Upgrade notes](references/upgrades/README.md) · [Team guide in Chinese](USER-GUIDE.zh.md) · [MIT license](https://github.com/huajiexiewenfeng/role-copilot-skills/blob/project-develop-copilot-v0.3.0/LICENSE)
+[Reference and glossary](REFERENCE.md) · [Project Graph](references/project-graph.md) · [Acceptance cases](references/acceptance-cases.md) · [Upgrade notes](references/upgrades/README.md) · [Team guide in Chinese](USER-GUIDE.zh.md) · [MIT license](https://github.com/huajiexiewenfeng/role-copilot-skills/blob/project-develop-copilot-v0.3.1/LICENSE)
