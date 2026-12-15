@@ -1,8 +1,10 @@
 # Bug Brief
 
-Read `flow-record.md` when changing bug lifecycle state.
+[Local changes](lifecycle-gates.md#local-changes) need no standalone Bug Brief. For formal defects, [match existing records](flow-record.md#matching-existing-records) first.
 
-Bug Brief is the lifecycle session for bug, incident, regression, failed test, runtime error, log symptom, or unexpected behavior work.
+- Same active defect and acceptance boundary — reuse the Bug Brief, `bug_id` and `flow_id`. Append only new facts and evidence.
+- Closed defect — link supplementary evidence without changing the original verdict. A genuine recurrence needing separate repair and acceptance gets a new linked Bug Brief and distinct IDs.
+- Independent defect — track separately when formal tracking is required. A shared module or symptom alone does not establish identity.
 
 It is lighter than a full requirement spec, but it must preserve enough evidence, scope, diagnosis, fix plan, verification, and residual risk for another agent to resume safely.
 
@@ -169,7 +171,7 @@ Rules:
 
 ## External Debugging Bridge
 
-Systematic debugging and similar skills are bridges. They receive Context Handoff and return Return Handoff.
+Use the [handoff rules](lifecycle-gates.md#handoff-rules) for debugging. Reuse the scoped evidence and return new findings to the same bug.
 
 They must not:
 
@@ -216,7 +218,7 @@ Do not mark `testing` or `archive` as `done` without verification evidence or ex
 ## Common Mistakes
 
 - Treating a log as enough to edit broad code without scope.
-- Starting systematic-debugging before Bug Brief exists.
+- Starting broad debugging on a formal defect before its Bug Brief exists.
 - Not distinguishing reproduced, not-reproduced, and blocked.
 - Expanding from one service to another without evidence.
 - Updating wiki or dashboard as if the fix is verified when tests did not run.

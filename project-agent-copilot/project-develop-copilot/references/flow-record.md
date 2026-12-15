@@ -47,12 +47,12 @@ Risks:
 The MVP rule is:
 
 ```text
-One meaningful deliverable gets one Flow Record.
+One formally tracked deliverable gets one Flow Record.
 ```
 
 ## Identity
 
-Use this order to choose `flow_id`:
+For [independent local changes](lifecycle-gates.md#local-changes), keep the actual delivery evidence without creating a record. For formal work, match the deliverable first. Use this order to choose its `flow_id`:
 
 1. Existing `change_id` or `bug_id`.
 2. User-provided issue, ticket, requirement, or task id.
@@ -64,7 +64,7 @@ Rules:
 
 - Keep it stable, readable, and path-safe.
 - Prefer English/kebab-case for filenames.
-- Do not create a new id if an existing record clearly matches.
+- Reuse a confirmed identity only within the same deliverable. A prior ticket may also describe a separate recurrence.
 - Ask before reusing a candidate match when the evidence is ambiguous.
 - Do not encode temporary status into the id.
 
@@ -88,19 +88,14 @@ Match by:
 - same title and acceptance behavior
 - same active module/scope and same plan evidence
 
-Decision:
+Decide by identity and acceptance, including on resume and finish:
 
-```text
-clear match:
-  reuse existing flow_id
-
-candidate match:
-  summarize evidence
-  ask one confirmation question before reusing
-
-no match:
-  create a new flow_id
-```
+- Confirmed same active goal or defect, unchanged acceptance boundary — reuse existing flow_id and Brief, append only the delta and preserve history.
+- Supplement to a closed record — link the new evidence without overwriting the original conclusion. Route contradictory evidence through review before changing status.
+- Genuine recurrence needing repair and independent acceptance — create a new linked Bug Brief with distinct IDs. Do not reopen or reuse the closed flow.
+- Separate public contract, compatibility risk or independently tracked deliverable — create a separate or child Brief with its own ID. Link related work and preserve the parent.
+- Ambiguous candidate match — summarize the evidence and ask one confirmation question before reuse. A similar title or module alone is insufficient.
+- No match and formal tracking required — create one new `flow_id`.
 
 Never create duplicate Flow Records only because the user phrased the same requirement differently in chat.
 
@@ -198,6 +193,8 @@ Do not mark `development`, `testing`, or `archive` as `done` without evidence.
 
 ## Lifecycle
 
+These updates apply to the formal lifecycle. Independent [local changes](lifecycle-gates.md#local-changes) finish with delivery evidence. Do not backfill a record on resume, at finish or for a dashboard.
+
 ### Ingest
 
 `project-ingest` may create source proxies and indexes. It does not need to create a Flow Record for every document.
@@ -206,7 +203,7 @@ When a document looks like a concrete requirement, design, bug, or delivery item
 
 ### Develop
 
-`project-develop` creates or resumes the Flow Record when the user starts requirement/design discussion or execution.
+`project-develop` creates or resumes a matched Flow Record only after authorization to write project state. A read-only discussion leaves no new record.
 
 It should:
 

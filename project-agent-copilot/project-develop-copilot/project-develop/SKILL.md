@@ -7,7 +7,7 @@ description: Use when developing or changing a project requirement, feature, API
 
 ## Purpose
 
-Develop a feature or requirement from scoped project context into clarified requirements, an implementation plan, and, when the user confirms, code changes.
+Clarify a scoped requirement, plan where needed and implement only with execution authority.
 
 This skill owns the requirement/feature development stage. It does not own top-level routing, bug diagnosis, final finish sync, or merge-readiness review.
 
@@ -40,7 +40,11 @@ Use when the user asks to:
 
 Read-only intent takes precedence over the bootstrap rules and state-writing steps below. For a query, discussion, diagnosis, or review that does not authorize file/state changes, use existing evidence and return findings in the conversation; do not initialize Wiki, create lifecycle records, or run write-producing steps. Missing Wiki is not authorization: report the missing context and continue source-based work within scope when useful, without claiming Wiki-backed results. If the requested Wiki-only check cannot run, explain that limitation and offer initialization; do not initialize automatically. Apply the remaining bootstrap workflow only to authorized state-changing work, including an existing user-approved lifecycle that covers those writes. Preserve the established owner and scope; a supplemental question does not cancel previously authorized work.
 
-Run after resolving the project root and before any lifecycle or source work in this child.
+If authorization covers only a local discussion note or design HTML, stay with that file and return before bootstrap. Sharing, importing or indexing it and creating formal project artifacts require separate scope.
+
+On direct invocation or resume, complete eligible [local changes](../references/lifecycle-gates.md#local-changes) through verification and return before bootstrap.
+
+For formal work, run after resolving the root and before creating lifecycle state or editing code.
 
 - `wiki_required: true`
 - `on_missing_wiki: route project-init`
@@ -71,10 +75,10 @@ Follow the shared [branch policy](../references/branch-policy.md) before Git dev
 ## Required First Check
 
 1. Resolve project root.
-2. Run the Initialization Gate before resolving child references or creating lifecycle state.
+2. Run the Initialization Gate, including the local check. Return on the local path before the formal steps below.
 3. Resolve optional shared references from `../references/` or local `references/`. If `change-brief.md` or `flow-record.md` is missing, continue in degraded mode using the minimum rules in this skill; report the missing deep references, keep the Change Brief and Flow Record conservative, and do not invent unsupported lifecycle facts.
 4. Confirm this is full lifecycle requirement work, not lightweight-answer.
-5. Before any code edit, decide and state the documentation mode: update existing Change Brief, create new Change Brief, create child Change Brief, or no durable doc needed only when the user explicitly requests throwaway/exploratory work.
+5. For formal edits, choose the documentation anchor below. Honor explicit throwaway or exploratory scope.
 6. Create or resume Change Brief in `.llm-wiki/requirements/<change-id>.md`.
 7. Recover relevant `.llm-wiki`, source proxies, modules, and working-context.
 8. If the task requires locating or verifying a dependency, ownership boundary, or contract across services or repositories, check Project Graph pins/edges/candidates and perform the cross-project boundary check before relying on external contract behavior. Do not trigger on protocol keywords alone.
@@ -84,9 +88,7 @@ Follow the shared [branch policy](../references/branch-policy.md) before Git dev
 
 ## Lifecycle Anchor Gate
 
-Before modifying production code, tests, configuration, public APIs, protocol methods, DTOs, topics, database schema, or user-visible behavior, the Lifecycle Anchor Gate requires a `.llm-wiki` documentation anchor.
-
-Even if the requirement is one sentence, create or update a Change Brief that states:
+Independent [local changes](../references/lifecycle-gates.md#local-changes) use delivery evidence and return before this gate. For formal changes to production code, tests, configuration, behavior or contracts, the Change Brief records:
 
 - why the change exists
 - what changes
@@ -96,28 +98,15 @@ Even if the requirement is one sentence, create or update a Change Brief that st
 - verification plan
 - Flow Record
 
-Do not treat a small code diff as exempt from this gate. If the user asks to "just continue" or "just make the change", still perform the documentation-mode decision first unless they explicitly say the work is throwaway or exploratory.
+A small diff or a request to hurry cannot waive a required anchor.
 
 ## Change Brief Selection
 
-Update an existing Change Brief when:
+[Match existing records](../references/flow-record.md#matching-existing-records) before creating a Brief.
 
-- the original Flow is still active or not yet implemented
-- the change only clarifies scope, acceptance criteria, field meaning, or non-goals
-- no independent delivery or verification loop is needed
-
-Create a new Change Brief when:
-
-- the prior requirement is implemented, committed, verified, or waiting deployment
-- the change adds an API, protocol method, topic, DTO, field, endpoint, behavior, or compatibility surface
-- external callers, tests, deployment notes, or acceptance criteria change
-- the change is small but creates a new observable contract
-
-Create a child Change Brief when:
-
-- the work belongs to a larger parent requirement
-- it can be developed, tested, or deployed independently
-- adding it to the parent would make the parent vague or oversized
+- Same active goal and acceptance boundary — continue the existing Brief and `flow_id`. Append only changed facts, decisions and evidence. A commit, new test or rewording alone does not split a flow.
+- A new public contract, independent acceptance, compatibility obligation or separately tracked risk warrants its own Brief unless already covered by the confirmed flow.
+- For an independently deliverable part of a parent requirement, create a child Brief with `parent_flow_id`. Otherwise create a separate Brief and link related work. Preserve prior outcomes.
 
 Create or update a working-context document before implementation when:
 
@@ -127,7 +116,7 @@ Create or update a working-context document before implementation when:
 - the change has important non-goals
 - verification may be blocked or staged
 
-For truly tiny changes, the Change Brief may contain the implementation plan inline, but it still needs a Flow Record.
+A small formal change may keep its plan inside the required Brief and Flow Record.
 
 ## Core Process
 
@@ -194,21 +183,21 @@ Workflow:
    - Record remote evidence in the Change Brief `## External Dependencies` section with `project_id`, `edge_id`, dependency, verification status, required contract, implementation impact, and handoff.
    - If Base Graph is discoverable and the requirement is large or cross-service, read Base `base-graph/overview.md` and `base-graph/project-catalog.md` as read-only discussion context before decomposition.
    - Generate Base Handoff/update suggestions when architecture overview or catalog should change; do not write Base tracked files from a business-project session.
-7. Produce a concise context summary.
+7. Recover the scoped context and surface material gaps.
 8. Run Work Definition Gate before implementation planning.
-9. Guide the user conversationally through requirement discussion.
+9. Clarify only material open requirements. Carry forward confirmed decisions and acceptance criteria.
 10. Use brainstorming after scoped context recovery when tradeoffs or acceptance behavior need discussion; treat it as a discussion/design method only, and keep durable project outputs in `.llm-wiki` unless the user explicitly requests Superpowers artifacts.
 11. Capture an OpenSpec-style change summary even when no OpenSpec tool is installed.
 12. Create or update the Change Brief Flow Record so the source/design document, execution plan, development, testing, and archive steps can be tracked on the dashboard.
 13. If a candidate Flow Record match exists, ask one confirmation question before reusing it.
 14. Do not create `.llm-wiki/working-context/*execution-plan*.md` until the Change Brief exists and links to the same `flow_id`.
-15. If planning reveals a new implementation scope or child deliverable, create a child Change Brief with `parent_flow_id` before writing its execution plan.
+15. If planning reveals a new scope or child deliverable, resolve scope and authorization first. Create the required child Change Brief with `parent_flow_id` before writing its execution plan.
 16. Do not enter implementation planning until requirement summary, acceptance criteria, active scope, non-goals, and required source-verified external contracts are confirmed or accepted as assumptions.
-17. Provide Context Handoff before external planning/TDD/execution bridges.
+17. Inherit or transfer context under the [handoff rules](../references/lifecycle-gates.md#handoff-rules). Choose [testing and verification](../references/superpowers-bridge.md#testing-and-verification) per task before editing.
 18. Run Scope Lock Gate before implementation.
-19. Ask for implementation confirmation unless the user already explicitly asked to implement now.
-20. Update Change Brief and working-context after clarification, planning, or implementation.
-21. Return decisions, plan or changes, verification notes, artifacts, Flow Record updates, external dependency status, and next gate.
+19. Check [execution authority](../references/lifecycle-gates.md#execution-authority). In frontier, continue an authorized assignment without asking again. Preserve required approvals. Plan or design approval alone does not authorize edits.
+20. Fold changes into the existing Change Brief and working context as required.
+21. Return material results, evidence, risks, blockers and next action.
 
 ## Mode / Entry Selection
 
@@ -216,7 +205,7 @@ Workflow:
 |---|---|
 | `requirement-discussion` | user wants to discuss or clarify before planning |
 | `plan-confirmation` | requirement is clarified and a plan should be written or confirmed |
-| `execution-handoff` | user explicitly asks to implement and context is locked |
+| `execution-handoff` | implementation is authorized, context locked and applicable approvals satisfied |
 | `scope-escalation` | implementation needs candidate or excluded scope |
 | `resume-change` | an existing Change Brief or working-context should continue |
 
@@ -242,13 +231,12 @@ Workflow:
 - OpenSpec-style change summary
 - Flow Record status updates
 - flow_id reused or created
-- Context Handoff for external bridges
-- Return Handoff after planning or implementation
+- Context and return fields when a separate handoff is required
 - recommendation: continue discussion, write plan, implement, finish, or review
 
 ## Context Handoff
 
-Before brainstorming, planning, TDD, execution, or any external bridge, output:
+Inherit the verified scope and applicable standards. Use this template only where an independent handoff needs it.
 
 ```markdown
 ## Context Handoff
@@ -268,7 +256,7 @@ Before brainstorming, planning, TDD, execution, or any external bridge, output:
 
 ## Return Handoff
 
-After planning or implementation, report:
+Merge changes into the existing task. Use this template only where required.
 
 ```markdown
 ## Return Handoff
@@ -319,12 +307,12 @@ When bridging to brainstorming, project-develop owns durable project outputs. Br
 
 - Do not pull all services in a monorepo into context by default.
 - Do not use candidate or excluded modules as write scopes.
-- Do not expand scope without evidence or user confirmation.
+- Evidence can justify proposing a wider scope. Obtain authorization before expanding it.
 - Do not let an execution plan be the first durable artifact for a requirement; the Change Brief comes first.
 - Do not create an execution plan for a candidate scope that has become active without first adding or updating its parent or child Change Brief.
 - Do not update legacy `docs/ai-coding` unless explicitly asked.
 - Do not copy secrets or long original content into `.llm-wiki`.
-- Do not modify production code during requirement discussion, context recovery, or planning unless the user explicitly asks to proceed.
+- Begin production edits only after context recovery, required planning and execution authorization.
 - Do not generate or require codegraph unless scope is ambiguous, cross-module impact is complex, or the user asks for it.
 - Do not force full brainstorming/spec output for every feature. In project-local `.llm-wiki` workflows, do not inherit brainstorming's default `docs/superpowers/specs/` output path.
 - Do not edit remote project wiki, source, config, or registry during cross-project evidence gathering. Generate a context handoff if remote project changes are needed.
@@ -339,7 +327,7 @@ When bridging to brainstorming, project-develop owns durable project outputs. Br
 - Letting brainstorming or writing-plans choose project scope from scratch.
 - Letting brainstorming write new durable docs under `docs/superpowers/` when the project target is `.llm-wiki`.
 - Persisting local workstation absolute paths in `.llm-wiki` requirement, source, module, or working-context pages.
-- Expanding scope because a plan suggests it, without evidence or user confirmation.
+- Treating a plan or new evidence as authorization to expand scope.
 - Treating lightweight design discussion as full lifecycle.
 - Making implementation decisions from `wiki-checked` external evidence when the remote contract needs source verification.
-- Forgetting Return Handoff after planning or implementation.
+- Losing new evidence or scope changes when returning to the owning task.

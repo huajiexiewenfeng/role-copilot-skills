@@ -19,6 +19,16 @@ def section(text: str, heading: str) -> str:
 
 
 class SuperpowersRouterIntegrationContractTest(unittest.TestCase):
+    def test_team_membership_alone_does_not_own_independent_work(self):
+        for path in ("SKILL.md", "references/lifecycle-router.md"):
+            with self.subTest(path=path):
+                text = read(path)
+                self.assertIn("independent user request", text)
+                self.assertIn("directly to the user", text)
+                self.assertIn("PDC Dispatch", text)
+                self.assertIn("Manager", text)
+        self.assertIn("no team activation", read("SKILL.md"))
+
     def test_uninitialized_project_defers_advisory_bridges_until_pdc_is_ready(self):
         router = read("SKILL.md")
         first_check = section(router, "## Required First Check").lower()
@@ -81,6 +91,79 @@ class SuperpowersRouterIntegrationContractTest(unittest.TestCase):
             "systematic-debugging.",
             bridge_points,
         )
+
+    def test_develop_and_fix_share_one_tdd_decision_before_edits(self):
+        bridge = read("references/superpowers-bridge.md")
+        points = section(bridge, "## Bridge Points")
+        mvp = read("references/develop-fix-mvp.md")
+        for stage in ("project-develop", "project-fix"):
+            with self.subTest(stage=stage):
+                entry = read(f"{stage}/SKILL.md")
+                row = next(line for line in points.splitlines() if f"`{stage}`" in line)
+                self.assertIn("#testing-and-verification", row)
+                self.assertIn("superpowers-bridge.md#testing-and-verification", entry)
+                self.assertNotIn("Use test-driven-development for regression coverage when feasible", entry)
+        self.assertEqual(mvp.count("superpowers-bridge.md#testing-and-verification"), 2)
+        for document in (points, mvp):
+            self.assertNotIn("test-driven-development before code-facing implementation", document)
+            self.assertNotIn("Use test-driven-development for regression coverage when feasible", document)
+
+    def test_frontier_uses_existing_policy_without_changing_legacy_or_required_checks(self):
+        policy = section(read("references/superpowers-bridge.md"), "## Testing and verification")
+        for rule in (
+            "effective_profile=frontier", "using-superpowers/references/frontier-checks.md",
+            "only when selected or required", "existing coverage",
+            "`full`", "unresolved", "high risk", "`off`",
+            "before code-facing implementation", "regression coverage is feasible",
+            "full TDD retains the project suite requirement",
+            "verification-before-completion", "raw results", "independent reruns",
+            "Verification Gate",
+        ):
+            with self.subTest(rule=rule):
+                self.assertIn(rule, policy)
+
+    def test_same_context_does_not_require_another_handoff_form(self):
+        for path in (
+            "SKILL.md", "references/lifecycle-router.md", "references/superpowers-bridge.md",
+            "project-develop/SKILL.md", "project-fix/SKILL.md", "project-finish/SKILL.md",
+        ):
+            with self.subTest(path=path):
+                text = read(path)
+                self.assertIn("lifecycle-gates.md#handoff-rules", text)
+                self.assertNotIn("or any external bridge, output:", text)
+                self.assertNotIn("TDD, or other external bridges, provide:", text)
+        rules = section(read("references/lifecycle-gates.md"), "## Handoff rules")
+        for phrase in ("same agent", "no form", "only changes", "missing, stale or conflicting"):
+            self.assertIn(phrase, rules.lower())
+
+    def test_independent_receiver_can_recover_and_required_formats_survive(self):
+        rules = section(read("references/lifecycle-gates.md"), "## Handoff rules")
+        for field in (
+            "owner", "role", "task ID", "goal", "authorization", "excluded",
+            "acceptance", "evidence", "unresolved", "formal submission", "legacy",
+        ):
+            with self.subTest(field=field):
+                self.assertIn(field, rules)
+        for path in ("SKILL.md", "project-develop/SKILL.md", "project-fix/SKILL.md"):
+            text = read(path)
+            for field in ("- active_scope:", "- excluded_scope:", "- verification_notes:"):
+                self.assertIn(field, text)
+
+    def test_develop_and_fix_preserve_authority_without_reopening_routine_choices(self):
+        for path in ("SKILL.md", "project-develop/SKILL.md", "project-fix/SKILL.md"):
+            with self.subTest(path=path):
+                self.assertIn("lifecycle-gates.md#execution-authority", read(path))
+        rules = section(read("references/lifecycle-gates.md"), "## Execution authority")
+        for phrase in (
+            "effective_profile=frontier", "design approval", "plan-only", "Manager",
+            "dependencies", "independent approval", "unaffected", "Worker",
+        ):
+            self.assertIn(phrase, rules)
+        self.assertNotIn("execute unless the user asks", read("references/change-brief.md"))
+        self.assertNotIn("Ask for implementation confirmation unless", read("project-develop/SKILL.md"))
+        bridge = read("references/superpowers-bridge.md")
+        self.assertNotIn("get confirmation before planning or implementation", bridge)
+        self.assertNotIn("executing-plans when a written plan exists", bridge)
 
     def test_simple_lightweight_answer_does_not_enter_brainstorming(self):
         router = read("SKILL.md")

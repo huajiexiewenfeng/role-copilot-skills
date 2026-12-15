@@ -17,6 +17,8 @@ It does not replace `project-query`, `project-base-init`, `project-graph-visuali
 
 Project lifecycle ownership and team orchestration are different responsibilities. Before routing, recover any existing assignment, orchestration owner, current role, scope, and verified state reference from the authorized conversation or handoff. A discovered state file or a task named Manager is not enough to activate or transfer ownership.
 
+Resolve ownership for the current outcome. A fresh standalone conversation needs no team activation because of a shared checkout, installed Skill or state file. For an independent user request, preserve other work, verify within scope and deliver directly to the user. A formal Worker first checks availability and conflicts under its existing workflow. Amendments stay with the original owner.
+
 - If Manager Session owns the assignment, its Manager retains member creation, scheduling, rework, team-state transitions, and final acceptance. PDC provides scoped project context, develop/fix/query/review, and local verification/knowledge sync. It does not create a competing PDC Dispatch, Manager, or timer for that work.
 - If an existing user-authorized PDC Dispatch owns the assignment, preserve its manifest and logical Manager. "继续" resumes that workflow; it does not start Manager Session or a fresh Dispatch.
 - With no existing orchestration owner, keep ordinary natural PDC routing. Starting `task-dispatch` or `project-task-dispatch` requires the user to select that skill by name. Generic dispatch/cross-project wording, a `$project-develop-copilot` invocation, or a router recommendation is not that selection.
@@ -98,6 +100,8 @@ For active document scan/organization requests, resolve the mode before this gat
 
 Read-only intent takes precedence over the bootstrap rules and state-writing steps below. For a query, discussion, diagnosis, or review that does not authorize file/state changes, use existing evidence and return findings in the conversation; do not initialize Wiki, create lifecycle records, or run write-producing steps. Missing Wiki is not authorization: report the missing context and continue source-based work within scope when useful, without claiming Wiki-backed results. If the requested Wiki-only check cannot run, explain that limitation and offer initialization; do not initialize automatically. Apply the remaining bootstrap workflow only to authorized state-changing work, including an existing user-approved lifecycle that covers those writes. Preserve the established owner and scope; a supplemental question does not cancel previously authorized work.
 
+For edits and recovery, check [local changes](references/lifecycle-gates.md#local-changes) first. Eligible work returns after verification. Only formal or Wiki-backed work uses bootstrap.
+
 Run this gate after resolving the business-project root and intended route, but before creating or resuming lifecycle state or invoking a wiki-backed child skill.
 
 - `wiki_required_for: full-lifecycle-or-wiki-backed`
@@ -123,14 +127,14 @@ Apply the shared [branch policy](references/branch-policy.md) before Git develop
 Before doing project work:
 
 0. Apply Orchestration Ownership before lifecycle selection; retain that context through stage handoffs. For an active document-discovery request, resolve scan versus organize now: scan goes directly to project-docs-organize Scan Guard before initialization or lifecycle writes.
-1. Decide whether the request is `lightweight-answer` or `full-lifecycle`.
+1. Separate read-only, planning and implementation intent. Check [execution authority](references/lifecycle-gates.md#execution-authority) before acting. Keep the assigned owner and method.
 2. If lightweight-answer applies, answer from available evidence without creating lifecycle state.
 3. If `mechanical-artifact` applies, route directly to the deterministic child skill without Change Brief, Flow Record, planning, finish sync, or other lifecycle state.
-4. If full lifecycle or any wiki-backed route applies, resolve or ask for the project root when it is not obvious.
+4. Check local eligibility after resolving the root, keeping existing role and approval limits. If full lifecycle or any wiki-backed route applies, resolve or ask for the project root when it is not obvious.
 5. Select the intended primary stage without invoking it.
-6. Run the Initialization Gate for business-project full-lifecycle or wiki-backed work.
+6. Run the Initialization Gate. For eligible local work, use the scoped stage checks, verify and return here. Continue below for formal routes.
 7. If the gate routes to `project-init`, wait for its return handoff and keep `pending_intent` plus `pending_primary_stage` intact.
-8. For full-lifecycle routes, create or resume a Lifecycle Session: Change Brief, Bug Brief, or working-context.
+8. For full-lifecycle routes, [match existing records](references/flow-record.md#matching-existing-records) before deciding to create or resume a Lifecycle Session: Change Brief, Bug Brief, or working-context.
 9. Save or update a short routing record for full-lifecycle routes.
 10. Invoke one primary stage skill, then select optional external bridge skills only after project scope is known.
 
@@ -176,13 +180,15 @@ Before doing project work:
 | User provides or references historical AI/team chat, session transcript, old conversation summary, colleague AI discussion, previous agent handoff, or asks to distill/import previous session context into `.llm-wiki` | session-context-import | `project-session-extract` |
 | User asks to initialize/adopt/refresh project context | full-lifecycle | `project-init` |
 | User asks to run LLM Wiki Doctor, score `.llm-wiki`, check whether project-init produced a useful wiki, or explain doctor/pre-commit/CI findings | wiki-doctor | `llm-wiki-doctor` |
-| User asks for a feature, requirement, plan, or implementation | full-lifecycle | `project-develop` |
-| User reports a bug, log, error, failed test, or incident | full-lifecycle | `project-fix` |
+| Authorized isolated requirement or bug fix that meets the local checks | local change | `project-develop` or `project-fix` within scope |
+| Other implementation or requirement work | full-lifecycle | `project-develop` |
+| Other defect or incident work requiring changes | full-lifecycle | `project-fix` |
 | User asks to update, refresh, or sync the static dashboard/progress page only | dashboard-refresh | `project-query` |
 | User asks why wiki pages cannot be found, or asks to check, audit, lint, repair, or maintain `.llm-wiki` structure, links, Flow Records, module backlinks, artifacts, logs, dashboard consistency, Project Graph consistency, or safety | wiki-maintenance | `project-maintain` |
-| User asks finish, done, sync, update status, or handoff | full-lifecycle | `project-finish` |
+| User asks to finish an independent local change | local change | verify actual changes and report without backfill |
+| User asks for formal finish, sync, status or handoff | full-lifecycle | `project-finish` |
 | User asks review, risk check, before commit/PR/merge | full-lifecycle | `project-review` |
-| User says continue or resume previous work | full-lifecycle | resume then choose stage |
+| User says continue or resume previous work | recover original scope and route | resume the matching task |
 | User asks skill failure review, skill-evaluator, eval gap, failure case, golden case, self-review, conversation self-review, lifecycle trace review, or Dolores | lifecycle-quality | `project-review`, evaluator bridge, or Dolores bridge |
 
 If confidence is low, ask one minimal routing question. Do not start a long intake form.
@@ -207,7 +213,7 @@ Use this quick decision order:
 7. Project Graph human confirmation/manual edge requested (`human-edge`, `手动登记`, `确认 proposal`, `接受 proposal`, `拒绝 proposal`) -> `wiki-maintenance` / `project-graph-human-edge`.
 8. Wiki visibility, broken links, stale indexes, dashboard/card drift, artifact registry drift, Project Graph audit/repair, safety, or consistency requested -> `wiki-maintenance` / `project-maintain`.
 9. Base Graph repository initialization, adoption, or refresh requested, including Chinese prompts like 初始化项目图谱仓库 or 跨项目导航层 -> full lifecycle / `project-base-init`.
-10. Requirement, bug, source ingest, implementation, finish, verification, handoff, or review readiness requested -> full lifecycle.
+10. For authorized local edits or their finish, check local eligibility first. Route remaining implementation, ingest, verification, handoff or review work through its formal stage.
 11. Process/routing/gate/conversation-flow evaluation requested -> `lifecycle-quality`.
 
 Natural lifecycle-quality intent is enough. The user does not need to say `Dolores` or `skill-evaluator`; phrases like "did this flow go wrong", "review whether the lifecycle drifted", or "评估这次流程是否跑偏" should route to lifecycle-quality. Ordinary `review code`, `continue`, `finish`, `bug`, and `next step` stay on normal delivery routes unless the user asks to evaluate the process itself.
@@ -255,6 +261,8 @@ Possible inputs include:
 
 ## Outputs
 
+Follow [handoff rules](references/lifecycle-gates.md#handoff-rules). Treat the lists below as available context, not a transcript for every Skill switch.
+
 For lightweight-answer:
 
 - concise answer
@@ -296,7 +304,7 @@ For full lifecycle:
 
 ## Context Handoff
 
-When handing off to a child stage skill or external bridge, use a short structured handoff:
+Inherit valid context on the same task. For a new recipient use the existing record and supply gaps. Keep this format for required exchanges, including bootstrap.
 
 ```markdown
 ## Context Handoff
@@ -322,7 +330,7 @@ Do not include long reasoning. Include only enough context for the next skill to
 
 ## Return Handoff
 
-When a child stage or external bridge returns, fold the result back into lifecycle state:
+Merge new evidence, decisions, deviations and blockers into the original task. Use this format only when required.
 
 ```markdown
 ## Return Handoff
@@ -345,7 +353,7 @@ If the returned result suggests new scope, new sources, changed acceptance crite
 - `mechanical-artifact` routes such as `project-graph-visualize` may write only their declared artifact output and must not create lifecycle documents, plans, finish-sync records, or commits unless the user explicitly asks.
 - Full lifecycle work must not call external implementation/debugging/planning skills before project scope is established.
 - External skills are bridges, not lifecycle owners.
-- Completion claims must go through verification, knowledge sync, artifact sync, dashboard sync when enabled, and review as appropriate.
+- Verify every completion claim. Apply lifecycle sync, artifact and dashboard updates and review when required by the route.
 - Evaluator and Dolores are non-blocking by default unless the user explicitly asks to enter improvement mode or review finds high-risk process failure.
 - `.llm-wiki` stores indexes, summaries, relationships, status, and gaps; it is not a raw document warehouse.
 

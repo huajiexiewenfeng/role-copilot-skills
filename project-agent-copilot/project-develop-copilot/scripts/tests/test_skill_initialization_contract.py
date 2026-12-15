@@ -129,7 +129,99 @@ class SkillInitializationContractTest(unittest.TestCase):
                 self.assertIn(token, gate)
         self.assertIn("keep the routing handoff in memory", lifecycle)
 
-    def test_stateful_children_refuse_missing_wiki_direct_invocation(self):
+    def test_local_change_is_checked_before_bootstrap_including_direct_invocation(self):
+        for path in (
+            "SKILL.md", "references/lifecycle-router.md", "project-develop/SKILL.md",
+            "project-fix/SKILL.md", "project-finish/SKILL.md",
+        ):
+            with self.subTest(path=path):
+                gate = section(read(path), "## Initialization Gate")
+                link = "lifecycle-gates.md#local-changes"
+                self.assertIn(link, gate)
+                self.assertLess(gate.index(link), gate.index("on_missing_wiki: route project-init"))
+                if "Read-only intent takes precedence" in gate:
+                    self.assertLess(gate.index("Read-only intent takes precedence"), gate.index(link))
+        router = read("references/lifecycle-router.md")
+        self.assertLess(router.index("#local-changes"), router.index("yes -> full lifecycle"))
+
+    def test_local_change_preserves_scope_risk_and_acceptance(self):
+        policy = section(read("references/lifecycle-gates.md"), "### Local changes")
+        policy = " ".join(policy.split()).split("### ", 1)[0]
+        for rule in (
+            "authorized", "acceptance", "existing evidence", "public contract",
+            "high risk", "branch policy", "Manager", "Worker", "formal submission",
+            "independent acceptance", "missing Wiki", "without initializing",
+            "affected behavior", "stop before", "full lifecycle",
+            "existing formal PDC flow", "separate repair and acceptance",
+            "required state is inaccessible", "Never downgrade",
+        ):
+            with self.subTest(rule=rule):
+                self.assertIn(rule, policy)
+        self.assertIn("#local-changes", read("references/superpowers-bridge.md"))
+
+    def test_independent_local_work_can_resume_and_finish_without_backfill(self):
+        rules = section(read("references/lifecycle-gates.md"), "### Local changes")
+        local = rules.split("### ", 1)[0]
+        self.assertIn("no separate Brief or Flow Record", local)
+        self.assertIn("delivery evidence", local)
+        self.assertIn("no synthetic", local)
+        resume = section(read("references/lifecycle-router.md"), "## Resume Rules")
+        self.assertLess(resume.index("#local-changes"), resume.index("Check active Change Briefs"))
+        finish = section(read("project-finish/SKILL.md"), "## Initialization Gate")
+        self.assertIn("without backfilling", finish)
+        self.assertIn("Verification Gate", finish)
+        self.assertIn("flow_id", finish)
+        flow = section(read("references/flow-record.md"), "## Lifecycle")
+        self.assertIn("formal lifecycle", flow)
+        self.assertIn("only after authorization", flow)
+        for path in ("references/develop-fix-mvp.md", "references/finish-mvp.md"):
+            self.assertIn("lifecycle-gates.md#local-changes", read(path))
+
+    def test_small_changes_keep_verified_knowledge_without_lifecycle_backfill(self):
+        gates = read("references/lifecycle-gates.md")
+        local = section(gates, "### Local changes").split("### ", 1)[0]
+        self.assertIn("#knowledge-changes", local)
+        rules = section(gates, "### Knowledge changes").split("### ", 1)[0]
+        for expected in ("existing page", "maintenance authority", "read-only",
+                         "without initializing", "deployment", "evidence", "version",
+                         "one writer", "unrelated edits"):
+            with self.subTest(expected=expected):
+                self.assertIn(expected, rules)
+        for path in ("project-finish/SKILL.md", "references/finish-mvp.md"):
+            self.assertIn("lifecycle-gates.md#knowledge-changes", read(path))
+        finish = section(read("project-finish/SKILL.md"), "## Initialization Gate")
+        self.assertLess(finish.index("#knowledge-changes"), finish.index("on_missing_wiki:"))
+
+    def test_private_design_context_does_not_become_a_shared_artifact(self):
+        develop = section(read("project-develop/SKILL.md"), "## Initialization Gate")
+        self.assertIn("local discussion", develop)
+        self.assertIn("before bootstrap", develop)
+        finish = read("project-finish/SKILL.md")
+        self.assertIn("local discussion", finish)
+        self.assertIn("HTML", finish)
+        self.assertIn("Flow Record is the lifecycle status authority", finish)
+
+    def test_formal_record_selection_preserves_identity_and_closed_history(self):
+        for path in (
+            "project-develop/SKILL.md", "project-fix/SKILL.md",
+            "references/change-brief.md", "references/bug-brief.md",
+        ):
+            with self.subTest(path=path):
+                self.assertIn("flow-record.md#matching-existing-records", read(path))
+        match = section(read("references/flow-record.md"), "## Matching Existing Records")
+        for rule in (
+            "same active", "reuse existing flow_id", "append only",
+            "closed", "recurrence", "independent acceptance", "new linked",
+            "original conclusion", "candidate match", "one confirmation question",
+        ):
+            with self.subTest(rule=rule):
+                self.assertIn(rule, match)
+        dev = section(read("project-develop/SKILL.md"), "## Change Brief Selection")
+        self.assertIn("public contract", dev)
+        self.assertIn("parent_flow_id", dev)
+        self.assertNotIn("the prior requirement is implemented, committed", dev)
+
+    def test_stateful_children_keep_bootstrap_for_wiki_backed_direct_invocation(self):
         for stage, relative_path in self.STATEFUL_STAGES.items():
             with self.subTest(stage=stage):
                 gate = section(read(relative_path), "## Initialization Gate")

@@ -34,7 +34,11 @@ Use when the user says:
 
 ## Initialization Gate
 
-Run after resolving the project root and before reading or updating lifecycle completion state.
+Preserve read-only intent. Recover the original assignment, scope and actual diff before bootstrap. For a confirmed [local change](../references/lifecycle-gates.md#local-changes), apply the Verification Gate, inspect raw results and report changes and gaps without backfilling a Brief, `flow_id` or dashboard. Do not bootstrap a Wiki. For a verified reusable finding, apply [knowledge changes](../references/lifecycle-gates.md#knowledge-changes) to an existing page only within maintenance authority. Retain mandatory submission and independent acceptance, then return. Never infer eligibility from missing records.
+
+For an existing flow, preserve its identity and status authority. If required state is inaccessible, report the blocker rather than recreating or downgrading it.
+
+For formal work, run after resolving the root and before updating lifecycle completion state.
 
 - `wiki_required: true`
 - `on_missing_wiki: route project-init`
@@ -65,9 +69,9 @@ Use the shared [branch policy](../references/branch-policy.md) to report actual 
 ## Required First Check
 
 1. Resolve project root.
-2. Run the Initialization Gate before resolving child references or completion state.
+2. Run the Initialization Gate, including the local check. Return on the local path before the formal steps below.
 3. Resolve optional shared references from `../references/` or local `references/`. If `flow-record.md`, `progress-dashboard.md`, or `templates.md` is missing, continue in degraded mode using the minimum rules in this skill; report the missing deep references and update only evidence-backed wiki state.
-4. Identify active Change Brief, Bug Brief, or working-context.
+4. Identify the matching Change Brief, Bug Brief or working-context and retain its `flow_id`.
 5. Check verification evidence, provenance, raw output, and whether any accepted limitation has a non-agent acceptor.
 6. Inspect changed files, including whether production code and tests/mocks changed together.
 7. Decide whether the Verification Gate test-integrity sub-check is required before updating testing status.
@@ -106,12 +110,12 @@ Workflow:
 4. Summarize actual code and behavior changes.
 5. Map changed files to affected wiki pages.
 6. If production code and tests/mocks/fixtures/expected values changed together, run the Verification Gate test-integrity sub-check before marking testing done.
-7. Update only affected `.llm-wiki` pages.
+7. Identify [knowledge changes](../references/lifecycle-gates.md#knowledge-changes) for affected `.llm-wiki` pages. Sync them after the Flow Record update.
 8. Update the related working-context, Change Brief, or Bug Brief Flow Record first. Flow Record is the lifecycle status authority; dashboard, handoff, and log entries must be generated from it or linked back to it.
 9. Mark Flow Record steps as verified, done, blocked, or skipped using evidence-backed step rules and trust level.
 10. When finishing work linked to a Session Digest, update related requirement, bug, or Flow Record only if selected digest items were explicitly promoted into that lifecycle object. If recall-context items are now confirmed or rejected by implementation evidence, record that outcome in the digest or `.llm-wiki/log.md` when useful without silently changing project truth.
 11. Record verification limitation and residual risk when verification was partial or blocked.
-12. Register important specs, plans, reports, verification notes, handoffs, and dashboard as artifacts.
+12. Register important specs, plans, reports, verification notes, handoffs, and dashboard as artifacts. Exclude local discussion Markdown and design HTML from shared artifacts, links and indexes unless explicitly authorized for sharing.
 13. If dashboard is registered or `.llm-wiki/dashboard/progress.html` exists, rebuild or refresh only evidence-backed dashboard data/sections from Flow Record plus artifact registry evidence.
 14. If dashboard is expected but missing, recreate it from `../references/progress-dashboard-template.html` and mark status conservatively.
 15. Prepare or update the handoff in `.llm-wiki/handoff/<flow-id>-handoff.md` unless the project already has a more specific handoff filename for that same `flow_id`; treat handoff as archive/continuation summary, not as the status authority.
@@ -152,7 +156,7 @@ In `--phase finish`, unresolved dirty captures become blocking `unresolved-dirty
 
 ## Outputs
 
-Report:
+Report material results and gaps. Use the complete format when required.
 
 ```text
 Implementation summary:
@@ -239,11 +243,11 @@ When Base Graph overview or catalog should change but the current session is a b
 
 ## Context Handoff
 
-Accept router or stage handoff with lifecycle session, active sources, scope, artifacts, verification notes, and constraints.
+Apply [handoff rules](../references/lifecycle-gates.md#handoff-rules). Recover missing scope, approvals and evidence from the assigned task. Retain the formal archive handoff and Flow Record updates when applicable.
 
 ## Return Handoff
 
-Return:
+Merge results into the owning task. A required archive or submission can carry this return without another form.
 
 ```markdown
 ## Return Handoff

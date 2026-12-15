@@ -10,6 +10,8 @@ Project Develop Copilot initialization and lifecycle gates take precedence over 
 
 Do not resolve or invoke an advisory workflow Skill before the Initialization Gate and Context Recovery Gate allow it.
 
+For [local changes](lifecycle-gates.md#local-changes), scope recovery uses the relevant rules and source evidence. Once scoped, use the testing guidance below. This path alone triggers neither brainstorming nor a written plan. Preserve explicitly required steps. The lifecycle handoffs below apply to formal work.
+
 When PDC selects `lightweight-answer` for a simple answer, lookup, naming, or wording request, do not invoke brainstorming and do not create any Superpowers artifact. A substantive design discussion is routed to `project-develop` requirement-discussion even when implementation is deferred, so it may bridge to brainstorming after context recovery without writing business code.
 
 Project skills own:
@@ -37,10 +39,27 @@ Do not let Superpowers-style skills choose project scope from scratch. Run proje
 
 | Project entry | Superpowers bridge |
 |---|---|
-| `project-develop` | After Context Recovery Gate and during Work Definition Gate, naturally use brainstorming for requirement discussion before implementation planning. The user does not need to explicitly request brainstorming. Use writing-plans for implementation planning, test-driven-development before code-facing implementation, and executing-plans when a written plan exists. |
-| `project-fix` | After bug evidence and scoped context are captured, use systematic-debugging. Use test-driven-development when creating regression coverage is feasible. |
-| `project-finish` | Before claiming completion, use verification-before-completion when available, then sync verified facts to `.llm-wiki`. |
+| `project-develop` | After Context Recovery Gate and during Work Definition Gate, naturally use brainstorming for unresolved requirement or design questions. Carry forward settled decisions. See [planning and execution](#planning-and-execution) and choose [testing and verification](#testing-and-verification) before editing. |
+| `project-fix` | After bug evidence and scoped context are captured, use systematic-debugging. After diagnosis, choose [testing and verification](#testing-and-verification) before editing. |
+| `project-finish` | Use verification-before-completion when available. Sync verified facts on the formal path only. |
 | `project-review` | Use code-review stance. When requesting-code-review is available, use it as an additional quality pass, then report findings in project-review format. |
+
+## Planning and execution
+
+Apply [execution authority](lifecycle-gates.md#execution-authority) to both features and fixes. In frontier, reuse the agreed approach. Invoke `writing-plans` for an actual planning need, not to restate the assignment. Use `executing-plans` only for an executable written plan with authorized inline execution. Otherwise keep the existing workflow. A written plan alone never selects an executor.
+
+For full or unresolved profiles, preserve the existing planning and review process. Keep PDC ownership of project scope, tracking and approvals in every profile.
+
+## Testing and verification
+
+After PDC allows the bridge, follow the effective profile resolved by Superpowers.
+Keep user, project and approved task requirements, including explicit TDD and independent reruns.
+
+- For `effective_profile=frontier`, use `using-superpowers/references/frontier-checks.md` to choose TDD and test scope per task. Invoke `test-driven-development` only when selected or required. Otherwise, with sufficient existing coverage, verify directly without duplicate tests. For fixes, reproduce and check the corrected behavior and boundaries, or disclose any gap.
+- For `full`, high risk, an unresolved profile or an older installation missing that policy, keep the original bridge. Use `test-driven-development` when available before code-facing implementation in `project-develop` and when regression coverage is feasible in `project-fix`. Follow the invoked Skill through completion, including its test scope. In particular, full TDD retains the project suite requirement.
+- For effective `off`, skip inferred advisory Skills. Keep PDC gates and mandatory checks.
+
+Apply `verification-before-completion` when available. Inspect raw results against the actual changes and inputs. Reuse matching evidence and check affected gaps, including callers and interactions after integration. Respect explicit test limits. Report unmet requirements to the PDC Verification Gate. A summary alone cannot establish a pass.
 
 ## Brainstorming Modes
 
@@ -60,7 +79,7 @@ Use brainstorming's discipline:
 - ask one high-value question at a time
 - explore 2-3 viable approaches when useful
 - discuss tradeoffs
-- get confirmation before planning or implementation
+- reuse valid decisions and seek confirmation only for open issues or required approvals
 
 But do not force a separate `docs/superpowers/specs/` file or git commit.
 
@@ -86,7 +105,7 @@ When full spec mode writes `docs/superpowers/specs/YYYY-MM-DD-<topic>-design.md`
 
 ## Context Handoff
 
-Before invoking Superpowers-style skills, provide this handoff:
+Apply [handoff rules](lifecycle-gates.md#handoff-rules). Inherit valid context within one task. When a separate transfer needs this format, provide it at that boundary.
 
 ```text
 Project root:
@@ -103,7 +122,7 @@ Gaps:
 
 ## Return Handoff
 
-After Superpowers-style work, update project context:
+Merge new facts, verification evidence, risks and deviations into the original task. Update only affected formal records, without a second report.
 
 - requirement or bug summary status
 - working-context status and scope escalation log
@@ -114,10 +133,10 @@ After Superpowers-style work, update project context:
 ## Safety
 
 - Do not invoke implementation planning before project context recovery.
-- Do not skip requirement clarification after ingest. Brainstorming belongs after scoped context recovery and before implementation planning.
+- Check requirement clarity after ingest. After scope recovery, use brainstorming for questions that remain open.
 - Do not make the user name Superpowers or brainstorming explicitly; bridge it when the discussion needs requirement exploration, tradeoff analysis, or scope clarification.
 - Do not let brainstorming create unlinked parallel docs; summarize outputs into Change Brief.
 - Do not force full spec mode for every feature.
 - Do not use Superpowers output to override source code, tests, user decisions, or original requirement sources.
-- Do not expand active scopes just because a plan suggests it; require evidence or user confirmation.
+- Evidence may warrant a scope change. Obtain any missing authority through the existing owner before acting on it.
 - Do not write long Superpowers reasoning transcripts into `.llm-wiki`; store summaries, decisions, status, and gaps.

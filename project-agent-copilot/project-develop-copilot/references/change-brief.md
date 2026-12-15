@@ -16,7 +16,7 @@ It also acts as the project's lightweight flow record:
 design/source document -> execution plan -> development -> testing -> archive
 ```
 
-Every meaningful requirement or design document that enters development should map to one stable `change-id` / `flow_id`, so the dashboard can show where that work is in the lifecycle and which evidence supports each step.
+Each formally tracked requirement maps to a stable `change-id` / `flow_id`. [Local changes](lifecycle-gates.md#local-changes) need no standalone page. [Match existing records](flow-record.md#matching-existing-records) before drafting. Continue the same active goal and acceptance boundary. Track a separate public contract, compatibility risk or independent deliverable in its own Brief, linked to its parent when applicable.
 
 It is not a full OpenSpec clone.
 It is not a separate tool.
@@ -213,15 +213,15 @@ Keep plan linkage minimal:
 |---|---|
 | `none` | No plan exists yet. |
 | `candidate` | A possible plan exists, but must not be executed without confirmation. |
-| `confirmed` | User or existing brief confirmed this plan belongs to the change. |
+| `confirmed` | This plan matches the change. Implementation still requires execution authority. |
 | `stale` | Plan no longer matches current scope, acceptance, or source material. |
 
 ## Develop Decision Logic
 
-`project-develop` uses the Change Brief to decide the mode:
+Apply [execution authority](lifecycle-gates.md#execution-authority) independently of these plan states. Preserve required reviews and the assigned method.
 
 ```text
-No Change Brief:
+Formal tracking required and no matching Change Brief:
   create draft
   run Work Definition Gate
 
@@ -231,18 +231,18 @@ Brief exists but scope or acceptance is missing:
 
 Brief clarified but no plan:
   bridge brainstorming if needed
-  write or request implementation plan
+  plan as required, filling only gaps in frontier
 
 Brief has candidate plan:
-  summarize evidence
-  ask user whether to confirm it as active_plan
+  check whether an authorized decision already identifies this plan
+  resolve ambiguous matches before making a candidate active
 
 Brief has confirmed plan and status ready:
-  execute unless the user asks to revisit the requirement
+  reuse it within scope only when implementation is authorized and required approvals hold
 
 User explicitly says "execute" or "按计划执行":
-  execute if scope, acceptance, and plan are sufficient
-  otherwise ask one blocking question
+  verify scope, acceptance, dependencies and approval requirements
+  resolve only material blockers and continue independent authorized work
 ```
 
 ## Brainstorming Bridge

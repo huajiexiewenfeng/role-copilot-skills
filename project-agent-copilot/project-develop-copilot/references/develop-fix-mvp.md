@@ -1,6 +1,6 @@
 # Develop and Fix MVP
 
-For new features and bug fixes, project context is read at the start of the flow, before brainstorming, planning, debugging, or implementation.
+Check [local changes](lifecycle-gates.md#local-changes) before formal setup. For eligible changes, recover scoped evidence, implement and verify there. The Wiki and planning steps below apply to formal work.
 
 ## Context Recovery Gate
 
@@ -37,13 +37,13 @@ Do not deep-read everything. Compare discovered files against `.llm-wiki/ingest/
 
 1. Run Context Recovery Gate.
 2. Summarize current project facts, active sources, active scopes, assumptions, and gaps.
-3. Bridge to Superpowers-style brainstorming and writing-plans after context summary when available.
+3. Reuse settled decisions under [execution authority](lifecycle-gates.md#execution-authority). Bridge to brainstorming or planning only for open work or required steps.
 4. Define requirement scope and acceptance criteria.
-5. Use test-driven-development before code-facing implementation when available.
+5. Choose [testing and verification](superpowers-bridge.md#testing-and-verification) for the agreed behavior before implementation.
 6. Create or update `.llm-wiki/requirements/<change-id>.md`.
 7. Create or update `.llm-wiki/working-context/<change-id>.md` when the change spans multiple modules, uses multiple services, or needs scope escalation tracking.
 8. Hand off to implementation planning.
-9. Do not modify code until user confirms implementation.
+9. Require execution authority before editing. Preserve delegated decisions within their authorized scope.
 
 ## Requirement Page Minimum
 
@@ -105,8 +105,8 @@ Use this for complex or cross-module work:
 4. Reproduce the issue or state why reproduction is not possible.
 5. Bridge to systematic-debugging after scoped evidence is captured when available.
 6. Diagnose likely cause before code changes.
-7. Use test-driven-development for regression coverage when feasible.
-8. Fix only active scopes unless escalation is justified.
+7. Choose [testing and verification](superpowers-bridge.md#testing-and-verification) for the diagnosed regression.
+8. Check [execution authority](lifecycle-gates.md#execution-authority) and the approved fix against the diagnosis. Edit only authorized active scopes.
 9. Verify the fix.
 10. Create or update `.llm-wiki/working-context/<bug-id>.md` when diagnosis or fix crosses modules.
 11. Update `.llm-wiki/bugs/<bug-id>.md` after verification.

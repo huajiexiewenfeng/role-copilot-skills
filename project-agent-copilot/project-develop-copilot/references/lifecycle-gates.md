@@ -9,7 +9,7 @@ A gate is not a ceremonial heading. It is a rule for what must be known, recorde
 - Run the lightest gate that keeps the next action safe.
 - Do not silently skip an owned gate.
 - If a gate cannot be completed, record the limitation and the next safest action.
-- Gate output should be short, structured, and recoverable.
+- Treat gate outputs as information to retain or recover. Follow [handoff rules](#handoff-rules) when passing it on.
 - Gates protect lifecycle state; they should not become long user forms.
 - Prefer fewer gates with explicit sub-checks over many overlapping gate names.
 
@@ -22,19 +22,35 @@ A gate is not a ceremonial heading. It is a rule for what must be known, recorde
 | Lifecycle Anchor Gate | Lifecycle Session, Routing Record, Documentation Anchor | feature, bug, finish, review, handoff, or executable lifecycle work | Change Brief, Bug Brief, working-context, routing record, or explicit no-anchor reason | router, `project-develop`, `project-fix` |
 | Work Definition Gate | Clarification, Bug Evidence | requirement planning, implementation planning, bug diagnosis, or fix | requirement goal/acceptance/non-goals or bug symptom/evidence/reproduction/severity | `project-develop`, `project-fix` |
 | Scope Lock Gate | Context Lock | executing a plan or editing code | locked scope, accepted assumptions, escalation rule | `project-develop`, `project-fix` |
-| External Bridge Gate | External Skill Bridge | calling external skills/tools | Context Handoff and expected Return Handoff | router, stage skills |
+| External Bridge Gate | External Skill Bridge | calling external skills/tools | inherited or transferred context and material results | router, stage skills |
 | Session Import Gate | Session Source, Sensitivity, Candidate Digest, Import Confirmation, Session Digest, Lifecycle Promotion | extracting or importing historical chat/session context | source, sensitivity, candidate digest, confirmation, promotion decision | `project-session-extract`, router |
 | Verification Gate | Verification, Verification Provenance, Test Integrity | finish, done claim, review readiness, testing status, accepted limitation | command/manual result, raw evidence/provenance, test integrity risk, limitation acceptor, residual risk | `project-finish`, `project-review` |
 | Finish Sync Gate | Knowledge Sync, Artifact Sync, Progress Dashboard Sync | finish or accepted state update | Flow Record update, wiki sync, artifact registry update, dashboard projection from evidence | `project-finish`, `project-query`, `project-maintain`, `project-review` |
 | Review & Wiki Integrity Gate | Review, Evolution, Maintenance visibility/safety checks | before handoff/commit/PR/merge, lifecycle-quality review, wiki repair, dashboard/artifact drift checks | findings-first review, wiki visibility/safety findings, evaluator decision when needed | `project-review`, `project-maintain`, router |
 
+## Handoff rules
+
+- **Continuity.** Same agent, same task, valid context — inherit the goal, decisions, scope, constraints and acceptance. A Skill switch needs no form. Keep internal fields out of progress messages.
+- **Return.** Merge only changes into the owning task — results, evidence, deviations, blockers, risks and next action. Update required records in place. Show the user meaningful changes only.
+- **Recovery.** After compaction or a break, verify identity, assignment, version and evidence against current authoritative state. Resolve missing, stale or conflicting facts. Recheck affected gaps and mandatory reruns only.
+- **New recipient.** Use the existing assignment, Brief, plan or submission and add only what is missing. The receiver must independently establish owner, role, task ID, goal, authorization, active and excluded scopes, read-only limits, acceptance, progress, evidence locations and unresolved issues. Check access to referenced evidence.
+- **Required formats.** Preserve tool fields, identity checks, formal submission and independent acceptance. Supply the complete format where the user, a protocol or a legacy receiver requires it. Do not add a second manual copy.
+
+## Execution authority
+
+Check the actual request and current assignment. Separate design approval from authorization to edit. Discussion, diagnosis and plan-only requests stop at the requested result. A ready plan, an execution method or an existing ticket grants no permission by itself.
+
+For `effective_profile=frontier`, keep decisions from the user or an authorized Manager within their mandate. Verify the repository, revision, dependencies, acceptance and write boundaries before acting. Reuse an executable plan or fix direction. A simple authorized change can proceed without a separate plan. For complex work fill only missing dependencies, order, risks and checks. Honor required planning, review and independent approval. Keep full and high-risk controls intact.
+
+Preserve the assigned executor and method. Routine implementation choices belong to the Worker. When new evidence changes goals, scope, key design, permissions or acceptance, pause the affected part. Continue independent, unaffected work already authorized. The Worker reports evidence and the outstanding decision to the Manager through the existing channel. The Manager resolves it within delegated authority and asks the user only for decisions beyond it. A standalone agent goes directly to the user for those decisions.
+
 ## Gate Details
 
 ### Lightweight Boundary
 
-Use this gate before any project-related response. It decides whether the user wants a lightweight answer, read-only project query, maintenance action, session import, or full lifecycle entry.
+Distinguish read-only intent, an authorized local change and work that requires project state. Keep this decision internal for ordinary local work.
 
-Minimum decision:
+For other routes, use the existing decision format. Local edits require no new mode or record.
 
 ```markdown
 - mode: lightweight-answer | read-only-query | wiki-maintenance | session-context-import | full-lifecycle | dashboard-refresh | lifecycle-quality
@@ -48,7 +64,40 @@ Rules:
 - Do not write this record to disk for ordinary lightweight answers unless the user asks to save the discussion.
 - Lightweight answers and read-only queries must not create Change Briefs, Bug Briefs, Flow Records, dashboard updates, or code changes by default.
 
+### Local changes
+
+After checking ownership and the project root, decide internally **before Wiki bootstrap**. This path covers a local requirement or bug fix, including direct invocation, recovery and finish. A question, diagnosis or discussion alone stays read-only.
+
+Use this path only when all hold:
+
+- The change is authorized, with a clear target, write scope and acceptance result. Existing task identity and restrictions still apply.
+- Current source, callers, tests and project rules bound the impact and allow a focused check. Inspect relevant Wiki material when available. With a missing Wiki, proceed without initializing it only if existing evidence suffices.
+- No new or changed public contract (including environment options), shared format, cross-project or cross-service behavior, substantial new behavior or high risk such as permissions, data loss, release, migration or rollback.
+- No existing formal PDC flow for this work, mandatory documentation, separately tracked compatibility risk or actual recipient requiring lifecycle fields. A closed defect needing separate repair and acceptance uses a new linked record.
+
+Honor explicit full workflows and required checks. Never downgrade a resumed task. If required state is inaccessible, preserve the assignment and report the blocker. A missing record does not authorize a new one.
+
+The Manager may specify the route. Otherwise the Worker or standalone session decides from evidence. A small diff or assigned label alone grants no authority. Keep the existing branch policy, coding standards, scope and acceptance constraints.
+
+Recover relevant context and lock scope. For a fix, reproduce or state the limitation and confirm the cause. Edit only the authorized scope. Apply [testing and verification](superpowers-bridge.md#testing-and-verification) to verify affected behavior, boundaries and callers. Keep mandatory and independent checks.
+
+For an independent local change use delivery evidence to close the task. Create no separate Brief or Flow Record and no synthetic `flow_id`. Report the diff, checks, results and gaps. Reuse raw evidence and any relevant issue. Keep Manager-owned formal submission and independent acceptance. On resume or finish recheck the same facts. If a verified finding changes what a future contributor needs to know, apply [knowledge changes](#knowledge-changes) within existing authority before returning.
+
+If impact expands, authority is unclear or evidence conflicts, stop before the affected write. Check the smallest missing fact. Use the full lifecycle when needed within existing authority, preserving ownership, scope and acceptance. Obtain missing authorization before expanding scope.
+
+### Knowledge changes
+
+For local and tracked work, update shared knowledge only when a verified new or corrected fact would prevent a future error, repeated investigation or wrong status claim. A wording fix alone needs no knowledge edit. Keep task progress and check output in delivery or lifecycle evidence.
+
+With maintenance authority, update the most relevant existing page once. Link to the canonical source and record the condition, applicable version and evidence. Distinguish a decision from code behavior and actual deployment. A local test cannot establish site status. Preserve still-valid history when superseding a conclusion.
+
+For read-only work, missing Wiki or insufficient authority, report important findings and limits in the existing delivery without initializing or writing the Wiki. If no suitable page exists, include the finding in delivery. Do not start a lifecycle or create a page just for a local change. Preserve required formal records and checks.
+
+For concurrent edits to one page, follow the Manager's assignment of one writer. Others submit the delta and evidence. Hold overlapping writes until ownership is clear. The writer checks the latest page and integrated result, preserves unrelated edits and verifies disputed facts before merging. Flag unresolved conflicts.
+
 ### Context Recovery Gate
+
+For [independent local changes](#local-changes), use the delivery evidence above and skip this formal record. For tracked work, [match the existing record](flow-record.md#matching-existing-records) before creating an anchor.
 
 Minimum output:
 
@@ -123,11 +172,13 @@ Minimum output:
 
 Rules:
 
-- Before production code, tests, configuration, public APIs, protocol methods, DTOs, topics, database schema, or user-visible behavior changes, require a documentation anchor unless the user explicitly requests throwaway/exploratory work.
+- In a full lifecycle, require a documentation anchor before changing code, tests, configuration, contracts, schema or behavior unless the user explicitly requests throwaway or exploratory work.
 - A full feature or bug lifecycle should not proceed without a Change Brief, Bug Brief, working-context page, or explicit safer temporary record.
 - Do not write execution plans before the related Change Brief or Bug Brief exists and links to the same `flow_id`.
 
 ### Work Definition Gate
+
+Check [execution authority](#execution-authority) against the current task. Reuse verified decisions. Only unresolved material questions require a new decision.
 
 For requirement work, minimum output:
 
@@ -159,6 +210,8 @@ Rules:
 
 ### Scope Lock Gate
 
+Lock scope even for a local change. Reuse the verified boundary while it remains valid.
+
 Minimum output:
 
 ```markdown
@@ -176,6 +229,8 @@ Rules:
 - Candidate and read-only scopes must not be edited without explicit escalation.
 
 ### External Bridge Gate
+
+Apply [handoff rules](#handoff-rules). Use these templates only when a separate exchange requires them.
 
 Context Handoff:
 
@@ -269,6 +324,8 @@ Rules:
 - If production code and tests changed together, check whether tests still exercise real behavior and record over-mocking or weakened-assertion risk.
 
 ### Finish Sync Gate
+
+A confirmed independent [local change](#local-changes) finishes with verified delivery evidence. Do not backfill lifecycle records or project a dashboard status. Apply the following sync to formal work.
 
 Minimum output:
 

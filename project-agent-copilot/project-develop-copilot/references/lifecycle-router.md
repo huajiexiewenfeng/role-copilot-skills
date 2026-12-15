@@ -8,6 +8,8 @@ The router does not solve the whole task by itself. It preserves lifecycle conti
 
 Apply the root skill's Orchestration Ownership check before the decision tree or lifecycle writes. Recover the existing assignment's workflow, owner identity, verified state reference, role, and scope from authorized context. Keep one scheduling/final-acceptance owner per assignment; PDC project-local lifecycle records may coexist as execution evidence, not a second team control plane.
 
+Membership alone does not establish task ownership. Keep an independent user request separate from team changes, evidence and acceptance. Once clear of occupancy and conflicts, return results directly to the user. A shared repository alone triggers neither team recovery nor registration. Preserve existing edits and coordinate overlapping writes before proceeding.
+
 Manager-owned work uses PDC stages within its existing delegation contract. An existing user-authorized PDC Dispatch resumes its own manifest and logical Manager. With no established owner, ordinary project stages remain naturally routable, but a new `task-dispatch` or `project-task-dispatch` workflow requires explicit user selection of that named skill. "继续", cross-project wording, and reading a skill for review are not new dispatch activation. Resolve overlapping ownership before creating tasks, manifests, or timers; do not infer a cross-runtime handover.
 
 ## Routing Principle
@@ -20,7 +22,7 @@ External skills are bridges, not lifecycle owners.
 Every full entry returns to finish, review, sync, or an explicit stop.
 ```
 
-## First Decision: Lightweight Or Full Lifecycle
+## First Decision: Intent and scope
 
 Use `lightweight-answer` when the user only wants a tiny direct answer. Use `read-only-query` / `project-query` when the user wants to query project `.llm-wiki`, find related requirements, bugs, source proxies, artifacts, or assemble discussion context without starting implementation.
 
@@ -35,13 +37,15 @@ Examples:
 
 Lightweight-answer must not create Change Brief, Bug Brief, working-context, Flow Record, handoff, artifact registry rows, dashboard updates, `.llm-wiki` writes, external bridge calls, child skill calls, or code changes by default.
 
-Use `full-lifecycle` when the user asks to develop, fix, ingest, finish, review, continue, update status, execute a plan, commit, or handle project evidence such as PRDs, logs, diffs, failed tests, or verification results.
+Before routing an authorized code write, check [local changes](lifecycle-gates.md#local-changes). Reserve `full-lifecycle` for formal development, fixes and lifecycle state changes.
 
 ## Initialization Gate
 
 For active document scan/organization requests, resolve the mode before this gate: a scan-only request routes to project-docs-organize Scan Guard with zero writes, even without Wiki; do not initialize or create lifecycle/progress state. Authorized organize uses the normal initialization gate and preserves its original scope. Single-file import, document lookup and ordinary development do not trigger broad discovery.
 
 Read-only intent takes precedence over the bootstrap rules and state-writing steps below. For a query, discussion, diagnosis, or review that does not authorize file/state changes, use existing evidence and return findings in the conversation; do not initialize Wiki, create lifecycle records, or run write-producing steps. Missing Wiki is not authorization: report the missing context and continue source-based work within scope when useful, without claiming Wiki-backed results. If the requested Wiki-only check cannot run, explain that limitation and offer initialization; do not initialize automatically. Apply the remaining bootstrap workflow only to authorized state-changing work, including an existing user-approved lifecycle that covers those writes. Preserve the established owner and scope; a supplemental question does not cancel previously authorized work.
+
+On direct entry or resume, finish eligible [local changes](lifecycle-gates.md#local-changes) with verification and return before bootstrap.
 
 After the routing decision selects a business-project stage, resolve the project root and apply this bootstrap contract before invoking the pending stage and before creating or resuming lifecycle state:
 
@@ -78,9 +82,10 @@ After the routing decision selects a business-project stage, resolve the project
 | actively asks to scan/list scattered project documents only | `project-docs-organize` scan | Zero writes; Scan Guard precedes initialization and lifecycle state. |
 | actively asks to organize/collect scattered project documents | `project-docs-organize` organize | Summary/path-only, originals preserved; bootstrap only for authorized writes. |
 | provides PRD/doc/log/PDF/URL/meeting notes to add | `project-ingest` | Attach to lifecycle session if one exists. |
-| asks feature/requirement/design change/implementation plan | `project-develop` | Create or resume Change Brief. |
-| asks bug/error/log/failed test/regression/incident | `project-fix` | Create or resume Bug Brief. |
-| asks finish/done/sync/update progress/handoff | `project-finish` | Verify and sync before completion claims. |
+| authorized isolated requirement or fix | `project-develop` or `project-fix` | Apply local checks before any Wiki bootstrap. |
+| formal requirement, feature or plan | `project-develop` | Create or resume Change Brief. |
+| formal defect or incident | `project-fix` | Create or resume Bug Brief. |
+| finish, done, sync, progress or handoff | `project-finish` | Recover the original route and verify. Sync formal flows. |
 | asks review/risk/before commit/PR/merge | `project-review` | Findings first; check lifecycle drift. |
 | says continue/resume/next step | resume | Find existing Change Brief, Bug Brief, working-context, log, or artifact. |
 | asks evaluator/skill failure/flow went wrong | lifecycle-quality | Usually route through `project-review` or evaluator bridge. |
@@ -91,6 +96,10 @@ After the routing decision selects a business-project stage, resolve the project
 Use this order before relying on keyword matching. First resolve explicit document discovery/organization intent: scan-only returns through project-docs-organize Scan Guard without initialization/state writes; organize routes there with authorized Wiki writes. A single-source import stays project-ingest, a lookup stays project-query, and an ordinary bug/feature request never adds a document scan. Continue previous collection by reading its existing batch/scope, not by starting a fresh broad scan:
 
 ```text
+0. Authorized change or its finish meets the local checks?
+   yes -> local change through verification, then return
+   no  -> continue
+
 1. Is the user asking to change code, project state, .llm-wiki, dashboard, artifacts, verification status, or lifecycle records?
    yes -> full lifecycle, dashboard-refresh, wiki-maintenance, session-context-import, or lifecycle-quality
    no  -> continue
@@ -214,13 +223,13 @@ Secondary bridges are optional and must be scoped:
 | `project-finish` | verification-before-completion |
 | `project-review` | requesting-code-review, skill-evaluator, conversation-review / Dolores |
 
-A secondary bridge receives Context Handoff and returns Return Handoff. It must not choose project scope from scratch or declare project completion.
+Apply [handoff rules](lifecycle-gates.md#handoff-rules) to secondary bridges. They cannot choose project scope or declare completion.
 
 ## Routing Record
 
 For every full lifecycle entry, save a short routing record in the relevant lifecycle session.
 
-When `.llm-wiki/` is absent, do not manufacture the target lifecycle file before bootstrap. Keep the routing handoff in memory, route to `project-init`, and save the record after init returns and the standard wiki exists.
+For a Wiki-backed route only, keep the routing handoff in memory until initialization succeeds. Never manufacture a lifecycle file before bootstrap.
 
 Requirement / feature:
 
@@ -267,12 +276,12 @@ Routing record is a decision trace, not a chain-of-thought log. Keep it short an
 When the user says continue, resume, previous, 上次, 刚刚, or next step:
 
 0. Recover orchestration context first. Continue an established authorized workflow without requiring its skill name again, and do not replace its owner with this router. If ownership is ambiguous, keep read-only progress available and resolve it before conflicting actions.
-1. Check active Change Briefs.
+1. Recover current role, assignment, authorization, scope, versions and raw evidence. Resolve only gaps or conflicts. Resume confirmed [local changes](lifecycle-gates.md#local-changes) from delivery evidence and return. For formal work, use [matching records](flow-record.md#matching-existing-records) and consult the sources below as needed. Check active Change Briefs.
 2. Check active Bug Briefs.
 3. Check working-context pages.
 4. Check `.llm-wiki/log.md` for recent lifecycle entries.
 5. Check artifact registry for recent plans, specs, reports, and dashboards.
-6. If exactly one likely session exists, resume it.
+6. Resume a confirmed match with its existing `flow_id`. A sole candidate still needs confirmation if identity or acceptance is uncertain.
 7. If multiple plausible sessions exist, ask one minimal clarification question.
 
 Do not create a duplicate lifecycle session before checking recoverable state.
@@ -289,6 +298,8 @@ Ask one minimal routing question when:
 Avoid long forms. The router should reduce friction, not create ceremony.
 
 ## Handoff Contract
+
+Prefer the existing carrier. Use these templates when the recipient or protocol needs them.
 
 Context Handoff:
 

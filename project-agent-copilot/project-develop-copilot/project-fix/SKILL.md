@@ -39,7 +39,9 @@ Use when the user reports or wants to fix:
 
 Read-only intent takes precedence over the bootstrap rules and state-writing steps below. For a query, discussion, diagnosis, or review that does not authorize file/state changes, use existing evidence and return findings in the conversation; do not initialize Wiki, create lifecycle records, or run write-producing steps. Missing Wiki is not authorization: report the missing context and continue source-based work within scope when useful, without claiming Wiki-backed results. If the requested Wiki-only check cannot run, explain that limitation and offer initialization; do not initialize automatically. Apply the remaining bootstrap workflow only to authorized state-changing work, including an existing user-approved lifecycle that covers those writes. Preserve the established owner and scope; a supplemental question does not cancel previously authorized work.
 
-Run after resolving the project root and before any lifecycle or source work in this child.
+On direct invocation or resume, complete eligible [local changes](../references/lifecycle-gates.md#local-changes) through verification and return before bootstrap.
+
+For formal work, run after resolving the root and before creating lifecycle state or editing code.
 
 - `wiki_required: true`
 - `on_missing_wiki: route project-init`
@@ -70,9 +72,9 @@ Follow the shared [branch policy](../references/branch-policy.md) before Git dev
 ## Required First Check
 
 1. Resolve project root.
-2. Run the Initialization Gate before resolving child references or creating lifecycle state.
+2. Run the Initialization Gate, including the local check. Return on the local path before the formal steps below.
 3. Resolve optional shared references from `../references/` or local `references/`. If `bug-brief.md`, `flow-record.md`, or `scoped-working-context.md` is missing, continue in degraded mode using the minimum rules in this skill; report the missing deep references and keep bug evidence, scope, and Flow Record updates conservative.
-4. Create or resume Bug Brief.
+4. [Match existing records](../references/flow-record.md#matching-existing-records) before creating or resuming a Bug Brief. Continue the same active defect. For a closed defect requiring fresh repair and acceptance, open a linked record and preserve the prior outcome.
 5. Capture or ingest external bug source.
 6. Identify active, read-only, candidate, and excluded scopes.
 7. If the task requires locating or verifying a dependency, ownership boundary, or contract across services or repositories, check Project Graph pins/edges/candidates and perform the cross-project boundary check before relying on external contract behavior. Do not trigger on protocol keywords alone.
@@ -130,14 +132,14 @@ Workflow:
 8. Reproduce the issue or state why reproduction is not currently possible.
 9. Bridge to systematic-debugging only after evidence and scoped context are captured.
 10. Diagnose likely cause before changing code and update the Flow Record `design` step when diagnosis evidence exists.
-11. Use test-driven-development for regression coverage when feasible.
-12. Record or confirm the fix plan and update the Flow Record `plan` step before edits.
+11. Choose [testing and verification](../references/superpowers-bridge.md#testing-and-verification) for the diagnosed regression before editing.
+12. Check [execution authority](../references/lifecycle-gates.md#execution-authority). Reuse a confirmed fix plan consistent with current evidence. Fill only gaps in frontier. Update the Flow Record `plan` step before formal edits.
 13. Run Scope Lock Gate before edits.
 14. If the fix needs candidate or excluded scope, run scope escalation before editing.
-15. Fix only active scopes unless escalation is justified.
+15. Fix only within authorized active scopes. Escalate changed assumptions or acceptance to the owner before affected edits. Continue independent authorized work.
 16. Verify the fix or record limitation.
 17. Update Bug Brief, Flow Record, and working-context after verification.
-18. Return diagnosis, verification, Flow Record updates, external findings, residual risk, and next gate.
+18. Return material findings, evidence, remaining risks and next action under the [handoff rules](../references/lifecycle-gates.md#handoff-rules).
 
 ## Mode / Entry Selection
 
@@ -160,7 +162,7 @@ Workflow:
 
 ## Outputs
 
-Final report:
+Final report fields when required. Otherwise communicate material results only.
 
 ```text
 Diagnosis:
@@ -179,7 +181,7 @@ Next action:
 
 ## Context Handoff
 
-Before systematic-debugging, TDD, or other external bridges, provide:
+Inherit scoped evidence across debugging, TDD and verification on the same task. Use this template when a separate transfer requires it.
 
 ```markdown
 ## Context Handoff
@@ -198,7 +200,7 @@ Before systematic-debugging, TDD, or other external bridges, provide:
 
 ## Return Handoff
 
-After debugging, fixing, or verification, return:
+Merge changes into the current task. Reserve this template for required exchanges.
 
 ```markdown
 ## Return Handoff
@@ -217,7 +219,7 @@ After debugging, fixing, or verification, return:
 ## Boundaries
 
 - Do not patch randomly before diagnosis.
-- Do not expand write scope without evidence or user confirmation.
+- New evidence can justify proposing a wider write scope. Obtain authorization before expanding it.
 - Do not let systematic-debugging own project scope.
 - Do not claim fixed without verification or explicit limitation.
 - Do not copy sensitive raw logs into `.llm-wiki`.
@@ -225,7 +227,7 @@ After debugging, fixing, or verification, return:
 
 ## Common Mistakes
 
-- Jumping straight into external debugging without Bug Brief.
+- Starting broad debugging on formal work without a Bug Brief.
 - Editing candidate scope before escalation.
 - Treating reproduction-blocked as reproduced.
 - Forgetting residual risk when verification cannot run.

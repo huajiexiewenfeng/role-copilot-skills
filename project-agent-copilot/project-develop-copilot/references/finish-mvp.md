@@ -1,6 +1,6 @@
 # Finish MVP
 
-Use `project finish` after implementation and verification.
+For [local changes](lifecycle-gates.md#local-changes), verify and report the actual change without creating a lifecycle record. Preserve any formal submission requirements. Apply [knowledge changes](lifecycle-gates.md#knowledge-changes) for verified reusable findings. The lifecycle sync below applies to tracked work.
 
 ## Preconditions
 
