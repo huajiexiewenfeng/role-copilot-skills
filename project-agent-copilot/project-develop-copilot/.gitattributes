@@ -1,1 +1,5 @@
 project-task-dispatch/** text=auto eol=lf
+
+# Keep byte-for-byte context contract digests stable in Windows checkouts.
+scripts/pdc_context/*.py text eol=lf
+scripts/pdc_context_cli.py text eol=lf
